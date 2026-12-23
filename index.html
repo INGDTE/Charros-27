@@ -2577,7 +2577,7 @@ function endDesfile(){if(!DES.on)return;DES.on=false;$('bdesf').hidden=true;DES.
 function hideDesfile(){DES.on=false;$('bdesf').hidden=true;DES.pool.forEach(A=>rigVis(A.rig,false))}
 
 // ================= CHARREADA ONLINE (2 a 3 jugadores, por turnos, viendo en vivo al que charrea) =================
-const ON={kind:'completo',net:null,pid:Math.random().toString(36).slice(2,10),code:'',role:'',st:'off',me:'',peers:{},seen:{},seats:[],sc:[],live:null,ev:[],evq:0,lastLive:0,iv:0,to:0};
+const ON={kind:'completo',net:null,pid:'p'+Math.random().toString(36).slice(2,10),code:'',role:'',st:'off',me:'',peers:{},seen:{},seats:[],sc:[],live:null,ev:[],evq:0,lastLive:0,iv:0,to:0};
 const OCH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',ONMAX=3,ONMIN=2;
 function onShow(v){['onm','onh','onj'].forEach(id=>$(id).hidden=id!==v)}
 function onStatus(t){$('ons').textContent=t||''}
