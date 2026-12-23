@@ -1185,7 +1185,7 @@ function start(m){initAudio();NPCC.root.visible=m==='libre';if(m!=='libre'&&type
   $('stui').hidden=true;if(POD.g)POD.g.visible=false;if(ST.g)ST.g.visible=false;if(ST.built)ST.horses.forEach(A=>rigVis(A.rig,false));rigVis(P.rig,!jm&&m!=='mpie');P.rig.rd.visible=true;P.sd=RUEDO.includes(m)?sdR:sdfHorse;
   homeRiders();for(const k in JT)rigVis(JT[k].rig,false);J=null;$('bal').style.display=jm?'block':'none';
   pie.root.visible=false;pie.root.rotation.x=0;pie.root.rotation.z=0;P.brace=false;arreVis(false);mares.forEach(A=>{A.st='home';rigVis(A.rig,false)});rigVis(bruta.rig,false);BR=null;lzReset();
-  $('bdoor').style.display=(m==='coleo'||jm||m==='piales'||m==='paso')?'':'none';$('bdoor').textContent=jm||m==='paso'?'Abrir cajón':m==='piales'?'Soltar yegua':'Abrir puerta';
+  $('bdoor').style.display=(m==='coleo'||jm||m==='piales'||m==='paso'||m==='mpie'||m==='mcab')?'':'none';$('bdoor').textContent=jm||m==='paso'||m==='mpie'||m==='mcab'?'Abrir cajón':m==='piales'?'Soltar yegua':'Abrir puerta';
   if(m==='cala'){G.steps=[['Carrera desde el partidero'],['Punta en el rectángulo (70–90 m)'],['Pasar al cuadro de lados'],['Primeros 6 lados (izquierda o derecha)'],['Otros 6 lados'],['Medio lado de ida'],['Medio lado de regreso · ida y regreso = 3'],['Medio lado de ida'],['Medio lado de regreso · ida y regreso = 3'],['Paso de costado al rectángulo de la ceja'],['Ceja hasta los 60 m']];G.md={acc:0,lo:0,ready:0};G.i=0;G.vmax=0;G.inLen=0;G.side=0;
     msg('¡Arranque!','Corre a galope y raya con Espacio dentro del rectángulo, entre los 70 y 90 m')}
   toros.forEach(A=>A.rig.chains[0].pin=null);clearTossed();
@@ -1323,6 +1323,7 @@ function newBull(){if(G.col){Bu.rig.chains[0].pin=null;G.col=null}const k=G.toro
 function openGate(){if(paused)return;
   if(mode==='coleo'&&Bu.st==='wait'){claroOpen=true;Bu.st='exit';Bu.wi=0;Bu.wp=[[4.75,.95],[5.1,-.7],[5.1,-3]];Bu.tt=.6;msg('¡Abren la puerta!','¡Ahí va el toro!');noise(.7,180,1.2,.4,.02);noise(.4,900,6,.12,.05)}
   else if(mode==='piales'&&G.wait&&!G.done)releaseMare();
+  else if((mode==='mpie'||mode==='mcab')&&G.m&&G.m.st==='box'){G.m.st='exit';G.m.v=0;msg('¡Abren el cajón!','Déjala dar una vuelta: la mangana va en la segunda');noise(.6,300,1,.3,.05)}
   else if(mode==='paso'&&BR&&BR.st==='box'){BR.st='exit';msg('¡Abren el cajón!','¡Ahí va la yegua!');noise(.6,300,1,.3,.05)}
   else if(jMode()&&J&&J.st==='wait'){J.st='buck';J.ride=0;J.exitT=1.3;msg('¡Abren el cajón!','¡Aguanta! A/D y W/S para no caerte');noise(.7,180,1.2,.4,.02);noise(.5,300,1,.3,.05)}}
 function colearInfo(){if(mode!=='coleo'||Bu.st!=='run')return{ok:false};const f=fwd(Bu.h),r=right(Bu.h),dx=P.x-Bu.x,dz=P.z-Bu.z,lon=dx*f.x+dz*f.z,lat=dx*r.x+dz*r.z,dv=Math.abs(P.vf-Bu.vf);
@@ -1429,7 +1430,7 @@ function calmed(){const A=J;if(mode==='paso'){G.score=G.pasoPts;renderPanel();ms
   setTimeout(()=>{if(jMode()&&J===A)showEnd(25,[['Aguantó hasta que dejó de reparar',15],['Equilibrio ('+Math.round(eq*100)+'%)',p-15]])},3600)}
 function updJ(dt){const A=J;if(!A)return;const toro=A.kind==='toro';
   if(jMode())jcaj[1].door.rotation.y+=((A.st!=='wait'?-Math.PI/2:0)-jcaj[1].door.rotation.y)*Math.min(1,dt*5);
-  let pitch=0,hop=0;
+  let pitch=0,hop=0,vp=0,vh=0; // pitch/hop: los que usa el equilibrio del jinete (no cambian); vp/vh: sólo lo que se ve
   if(A.exitT>0&&A.st!=='wait'){// sale del cajón: voltea hacia el ruedo y brinca hacia adentro antes de empezar a reparar en serio
     A.exitT-=dt;const rr=Math.hypot(A.x,A.z+80)||1,ux=-A.x/rr,uz=-(A.z+80)/rr;A.h+=wrapA(Math.atan2(A.x,A.z+80)-A.h)*Math.min(1,dt*6);const sp=rr>18.3?4.2:0;A.x+=ux*sp*dt;A.z+=uz*sp*dt;A.vf=sp;A.w=0;
     if(rr<=18.3)A.exitT=0}
@@ -1445,7 +1446,10 @@ function updJ(dt){const A=J;if(!A)return;const toro=A.kind==='toro';
     // reparos: cabeceo y saltos
     const om=TAU*(toro?1.8:2.05)*(.65+.35*A.I),ps=Math.sin(A.bp);A.bp+=om*dt;const s1=Math.sin(A.bp);
     pitch=.42*A.I*s1;hop=Math.max(0,s1)*.5*A.I;
-    if(ps<=0&&s1>0&&A.I>.1){puff(A.x,.2,A.z,3,1.4,1.2);thump(70,.25*A.I,.15);if(A.st==='buck')A.kick=(Math.random()<.5?-1:1)*rnd(.6,1.3)*A.I*(toro?1.85:1.2)}
+    // lo que se ve: se para de manos más alto y más rápido, cae de golpe y patea con las traseras con la cabeza abajo
+    {const u=Math.max(0,s1),d=Math.max(0,-s1);vp=A.I*((toro?.5:.6)*Math.pow(u,.75)-(toro?.68:.52)*Math.pow(d,.7));vh=A.I*((toro?.6:.72)*Math.pow(u,1.25)+.16*d*d);
+      if(s1<-.93&&!A._kp&&A.I>.15){A._kp=1;const f=fwd(A.h);puff(A.x-f.x*1.5,.35,A.z-f.z*1.5,4,2,1.3);thump(85,.18*A.I,.1)}if(s1>0)A._kp=0}
+    if(ps<=0&&s1>0&&A.I>.1){puff(A.x,.2,A.z,3,1.4,1.2);puff(A.x,.15,A.z,3,2.2,1.6);try{shake=Math.max(shake||0,.16*A.I)}catch(e){}thump(70,.25*A.I,.15);if(A.st==='buck')A.kick=(Math.random()<.5?-1:1)*rnd(.6,1.3)*A.I*(toro?1.85:1.2)}
     if(A.rider){const dist=toro?1.4:1.2,ix=(keys.a?1:0)-(keys.d?1:0),iz=(keys.w?1:0)-(keys.s?1:0);
       A.bv+=(A.b*1.55+A.kick*3.8+A.w*A.I*.6*dist-ix*5.8*(toro?.78:1))*dt;A.kick*=Math.exp(-dt*6);A.bv*=Math.exp(-dt*2.4);A.b+=A.bv*dt;
       A.fv+=(A.f*1.3+om*om*pitch*.042*dist-iz*5.2*(toro?.8:1))*dt;A.fv*=Math.exp(-dt*2.4);A.f+=A.fv*dt;
@@ -1453,17 +1457,18 @@ function updJ(dt){const A=J;if(!A)return;const toro=A.kind==='toro';
       else{if(Math.abs(A.b)<.5&&Math.abs(A.f)<.5)A.good+=dt;if(Math.abs(A.b)>JTH||Math.abs(A.f)>JTH)throwRider()}}}
   if(A.fly){const F=A.fly,o=F.o;F.vy-=9.8*dt;o.position.x+=F.vx*dt;o.position.y+=F.vy*dt;o.position.z+=F.vz*dt;o.rotation.z+=F.rz*dt;o.rotation.x+=F.rx*dt;
     if(o.position.y<.28){o.position.y=.28;F.vx*=.4;F.vz*=.4;F.vy=0;F.rz*=.5;F.rx*=.5;if(!F.hit){F.hit=1;puff(o.position.x,.2,o.position.z,6,2,1.4);thump(70,.5,.3)}}}
-  animate(A,dt);A.rig.body.rotation.x=pitch;
-  if(A.st!=='wait'&&A.I>.05){const s1=Math.sin(A.bp),kq=Math.max(0,-s1)*A.I,up=Math.max(0,s1)*A.I,tw=toro?.26:.15;
+  animate(A,dt);A.rig.body.rotation.x=vp;
+  if(A.st!=='wait'&&A.I>.05){const s1=Math.sin(A.bp),kq=Math.pow(Math.max(0,-s1),.8)*A.I,up=Math.pow(Math.max(0,s1),.8)*A.I,tw=toro?.36:.24;
     // torsión del cuerpo y coces con las patas traseras; al levantarse recoge las manos
-    A.rig.body.rotation.z=clamp(A.w*Math.abs(A.vf)*.013,-.24,.24)+Math.sin(A.bp*.5+.7)*tw*A.I;A.rig.body.rotation.y=Math.sin(A.bp*.5)*tw*.6*A.I;
-    A.rig.L.forEach((L,i)=>{const hy=L.hip.position.y;if(L.front){if(up>.05)ik(L,-.12-.1*up,-hy+.45*up)}else if(kq>.05)ik(L,.3+.6*kq+(i===2?.08:-.08)*Math.sin(A.bp*3),-hy+.62*kq)});
-    if(A.rig.neck)A.rig.neck.rotation.x+=.45*kq-.2*up;if(A.rig.hd)A.rig.hd.rotation.x=(toro?-.35:.2)+.35*kq+Math.sin(A.bp*2)*.08*A.I;
+    A.rig.body.rotation.z=clamp(A.w*Math.abs(A.vf)*.013,-.24,.24)+Math.sin(A.bp*.5+.7)*tw*A.I;A.rig.body.rotation.y=Math.sin(A.bp*.5)*tw*.85*A.I;
+    // manos recogidas al pararse; patas traseras estiradas hacia atrás y arriba en la coz (una un poco después que la otra)
+    A.rig.L.forEach((L,i)=>{const hy=L.hip.position.y;if(L.front){if(up>.05)ik(L,-.16-.2*up+(i?.05:-.05)*up,-hy+.62*up)}else if(kq>.05){const lag=i===2?1:Math.min(1,kq*1.25);ik(L,.35+1.05*kq*lag+(i===2?.1:-.1)*Math.sin(A.bp*3),-hy+.88*kq*lag)}});
+    if(A.rig.neck)A.rig.neck.rotation.x+=.62*kq-.32*up+Math.sin(A.bp*2.3)*.06*A.I;if(A.rig.hd)A.rig.hd.rotation.x=(toro?-.35:.2)+(toro?.55:.4)*kq-.15*up+Math.sin(A.bp*2)*.1*A.I;
     if(kq>.6&&Math.random()<.35){const f=fwd(A.h);puff(A.x-f.x*1.2,.3,A.z-f.z*1.2,1,1.4,1)}}
   if(!(A.st!=='wait'&&A.I>.05)){A.rig.body.rotation.y*=.9;if(A.rig.hd)A.rig.hd.rotation.x+=((toro?-.35:.2)-A.rig.hd.rotation.x)*.1}
-  poseRig(A,hop);
-  if(A.rider){const rd=A.o.rider.rd;rd.rotation.z=-A.b*.7;rd.rotation.x=A.f*.55-pitch*.6;const rp=A.o.rdPos;if(rp){rd.position.y=rp.y-hop*.22+Math.max(0,-Math.sin(A.bp))*.06*A.I;rd.position.x=rp.x+A.b*.06}
-    const ar=A.o.rider.arm;if(ar){ar.rotation.z=Math.sin(A.bp*1.3)*.5*A.I-A.b*.35;ar.rotation.x=Math.cos(A.bp*1.1)*.3*A.I+A.f*.2}}
+  poseRig(A,vh);
+  if(A.rider){const rd=A.o.rider.rd;rd.rotation.z=-A.b*.7+Math.sin(A.bp*.5+.7)*.08*A.I;rd.rotation.x=A.f*.55-vp*.75;const rp=A.o.rdPos;if(rp){rd.position.y=rp.y-vh*.25+Math.max(0,-Math.sin(A.bp))*.1*A.I;rd.position.x=rp.x+A.b*.06}
+    const ar=A.o.rider.arm;if(ar){ar.rotation.z=Math.sin(A.bp*1.3)*.75*A.I-A.b*.35;ar.rotation.x=Math.cos(A.bp*1.1)*.45*A.I+A.f*.2-.2*Math.max(0,-Math.sin(A.bp))*A.I}}
   const b=$('bdot');b.style.left=(50+clamp(A.b/JTH,-1.05,1.05)*45)+'%';b.style.top=(50+clamp(A.f/JTH,-1.05,1.05)*45)+'%';b.classList.toggle('dang',Math.max(Math.abs(A.b),Math.abs(A.f))>.8);
   const h=$('hint');h.textContent='Shift · abrir el cajón';h.classList.toggle('on',A.st==='wait');
   if(fr%8===0)renderPanel()}
@@ -1544,8 +1549,8 @@ function lzHand(){if(mode==='mpie'){const el=pie.arms[LZ.st==='swing'&&LZ.hs<0?0
 function lzTarget(){if(mode==='mpie'){const f=fwd(F.h);return{x:F.x+f.x*3.2,z:F.z+f.z*3.2}}const f=fwd(P.h),r=right(P.h);
   const d=mode==='piales'?3:3.6;return{x:P.x+f.x*d,z:P.z+f.z*d}} // siempre al frente del caballo, a distancia fija
 const facingWall=()=>fwd(P.h).x>.75;
-function lzStart(){if(LZ.st!=='idle'||G.done||G.busy||G.wait||G.tiro>3)return;if(mode==='terna'&&G.tr&&G.tr.role==='pial'&&G.tr.ps!=='caught'){msg('Espera al cabecero','No puedes florear hasta que tu compañero lace la cabeza');return}if(mode==='piales'&&!facingWall()){msg('Voltea hacia la barda','En los piales el caballo mira a la barda y el lazo cae enfrente');return}LZ.st='swing';LZ.sw=0;LZ.res=0;lazo.visible=true;aim.visible=true}
-function lzRelease(){if(LZ.st!=='swing')return;if(mode==='terna'&&G.tr&&G.tr.role==='pial'&&G.tr.ps!=='caught'){msg('Espera al cabecero','Sigue floreando: primero tu compañero laza la cabeza');return}if(mode==='terna'&&LZ.sw<8){msg('¡Floreo incompleto!','Hay que florear 8 segundos · llevabas '+LZ.sw.toFixed(1)+' s');lzReset();return}LZ.c.copy(lzHand());pie.root.rotation.x=pie.root.rotation.z=0;pie.head.rotation.set(0,0,0);pie.arms.forEach(a=>a.el.rotation.set(0,0,0));LZ.st='fly';LZ.t=0;lazo.visible=true;LOOP.m.visible=false;SPK.m.visible=false;const t=lzTarget();LZ.tx=t.x;LZ.tz=t.z;noise(.25,1800,2,.15,.01)}
+function lzStart(){if(LZ.st!=='idle'||G.done||G.busy||G.wait||G.tiro>3)return;if((mode==='mpie'||mode==='mcab')&&G.reface>0)return;if(mode==='terna'&&G.tr&&G.tr.role==='pial'&&G.tr.ps!=='caught'){msg('Espera al cabecero','No puedes florear hasta que tu compañero lace la cabeza');return}if(mode==='piales'&&!facingWall()){msg('Voltea hacia la barda','En los piales el caballo mira a la barda y el lazo cae enfrente');return}LZ.st='swing';LZ.sw=0;LZ.res=0;lazo.visible=true;aim.visible=true}
+function lzRelease(){if(LZ.st!=='swing')return;if((mode==='mpie'||mode==='mcab')&&G.m&&(G.m.st!=='circ'||(G.lap||0)<TAU)){msg('¡Todavía no!','La mangana se tira en la segunda vuelta de la yegua · sigue floreando');return}if(mode==='terna'&&G.tr&&G.tr.role==='pial'&&G.tr.ps!=='caught'){msg('Espera al cabecero','Sigue floreando: primero tu compañero laza la cabeza');return}if(mode==='terna'&&LZ.sw<8){msg('¡Floreo incompleto!','Hay que florear 8 segundos · llevabas '+LZ.sw.toFixed(1)+' s');lzReset();return}LZ.c.copy(lzHand());pie.root.rotation.x=pie.root.rotation.z=0;pie.head.rotation.set(0,0,0);pie.arms.forEach(a=>a.el.rotation.set(0,0,0));LZ.st='fly';LZ.t=0;lazo.visible=true;LOOP.m.visible=false;SPK.m.visible=false;const t=lzTarget();LZ.tx=t.x;LZ.tz=t.z;noise(.25,1800,2,.15,.01)}
 const reata2=new THREE.Mesh(Cy(.016,.016,1,5),lazoM);reata2.castShadow=true;reata2.visible=false;S.add(reata2);
 const _p1=new THREE.Vector3(),_p2=new THREE.Vector3(),_q=new THREE.Vector3();
 function rope2(a,b){reata2.visible=true;reata2.position.copy(a).add(b).multiplyScalar(.5);_q.copy(b).sub(a);const L=_q.length();reata2.scale.set(1,L,1);reata2.quaternion.setFromUnitVectors(UP,_q.divideScalar(L||1))}
@@ -1709,10 +1714,15 @@ function updPiales(dt){const A=G.m;
   h.classList.toggle('on',!G.done&&(G.wait||(A&&(A.st==='prun'||A.st==='held'))))}
 
 // manganas a pie y a caballo: tres arreadores llevan a la yegua alrededor del ruedo
-function startMang(pieMode){G.tiro=1;G.lap=0;G.res=[];G.busy=false;G.wait=false;const A=mares[0];G.m=A;resetA(A,0,0);const d0=pieMode?-1:1;Object.assign(A,{st:'circ',dir:d0,turnT:0,th:d0>0?-1.2:-Math.PI+1.2,roll:0,v:10.8,afterUp:null});G.ard=d0;circMare(A,0,10.2);
-  rigVis(A.rig,true);arreVis(true);G.arth=A.th;
-  if(pieMode){pie.root.visible=true;Object.assign(F,{x:-14,z:-80,h:Math.PI/2,vf:0,w:0})}else{resetA(P,-14,-80);P.h=Math.PI/2} // en posición: a pie y a caballo de frente a la barda
-  msg(pieMode?'Manganas a pie':'Manganas a caballo','Mantén Espacio para florear y suéltalo cuando la yegua pise el aro · no pases la línea de 4 m')}
+// lugar del manganeador: las de contra se tiran enfrente de la manga (al fondo del ruedo), las de máscara del lado de siempre; siempre de frente a la barda
+const mPos=d=>d<0?[0,-94,0]:[-14,-80,Math.PI/2];
+function startMang(pieMode){G.tiro=1;G.lap=0;G.res=[];G.busy=false;G.wait=true;const A=mares[0];G.m=A;resetA(A,0,0);const d0=mangDir(1);
+  // la yegua espera en el cajón 2; con Shift sale y los arreadores la empiezan a arrear; la mangana se tira en su segunda vuelta
+  Object.assign(A,{st:'box',dir:d0,turnT:0,th:JA,roll:0,v:0,afterUp:null,x:20.75*Math.sin(JA),z:-80+20.75*Math.cos(JA),h:JA-d0*Math.PI/2,wi:0,
+    wp:[[18.6*Math.sin(JA),-80+18.6*Math.cos(JA)],[17.2*Math.sin(JA+d0*.42),-80+17.2*Math.cos(JA+d0*.42)]]});G.ard=d0;jcaj[1].door.rotation.y=0;
+  rigVis(A.rig,true);arreVis(true);G.arth=JA+d0*.35;
+  const q=mPos(d0);if(pieMode){pie.root.visible=true;Object.assign(F,{x:q[0],z:q[1],h:q[2],vf:0,w:0})}else{resetA(P,q[0],q[1]);P.h=q[2]}
+  msg(pieMode?'Manganas a pie':'Manganas a caballo','Pica Shift para que salga la yegua del cajón 2 · la mangana se tira en su segunda vuelta')}
 const tossed=[],bootM=SM(0x4a2a16,{roughness:.5}),soleM=SM(0x1a120c,{roughness:.7});
 function buildBoot(){const g=new THREE.Group();mesh(Bx(.13,.34,.16),bootM,[0,.17,0],g);mesh(Bx(.13,.11,.32),bootM,[0,.055,-.09],g);mesh(Bx(.14,.03,.34),soleM,[0,0,-.09],g);mesh(Bx(.14,.06,.06),gold,[0,.31,0],g);return g}
 function buildTHat(){const g=new THREE.Group();mesh(hatG,SM(HTC[(Math.random()*HTC.length)|0],{side:THREE.DoubleSide,roughness:.85}),[0,0,0],g).scale.setScalar(1.35);return g}
@@ -1804,11 +1814,28 @@ function updMangPull(dt){const C=G.mc;
       Object.assign(C.m,{st:'fall',rw:-6.5,timer:2.2,fallen:true,afterUp:'circ'});G.relT=1.3}
     if(C.pull>1.6){G.mc=null;P.brace=false}}
   else if(C.t>1.6){tiroRes(0,'no la tumbó');msg('¡Se zafó!','Había que echarse atrás con S');G.mc=null;lzReset()}}
-function updMang(dt){updMangPull(dt);const A=G.m;if(G.reface>0&&!G.mc&&LZ.st!=='swing'){G.reface-=dt;const k=Math.min(1,dt*5);if(mode==='mpie'){F.h+=wrapA(Math.PI/2-F.h)*k;F.x+=(-14-F.x)*k;F.z+=(-80-F.z)*k;pie.root.rotation.y=F.h}else{decompose(P);P.h+=wrapA(Math.PI/2-P.h)*k;recompose(P)}}G.ard=(G.ard===undefined?1:G.ard);G.ard+=clamp((A.dir||1)-G.ard,-dt*1.4,dt*1.4);if(A.st==='circ'){circMare(A,dt,A.v);G.arth=A.th;if(!G.busy&&!G.mc&&LZ.st!=='caught'&&LZ.st!=='fly'&&LZ.st!=='open'){G.lap=(G.lap||0)+A.v/17.2*dt;if(G.lap>=2*TAU){tiroRes(0,'dio 2 vueltas');msg('¡Dos vueltas!','La yegua dio 2 vueltas sin mangana · cero');lzReset()}}}else G.arth+=(A.dir||1)*3/17.2*dt;
-  updArre(G.arth,A.st==='circ'?A.v:3,dt,G.ard);
+function updMang(dt){updMangPull(dt);const A=G.m;if(G.reface>0&&!G.mc){ // camina (a pie) o va al paso (a caballo) hasta su lugar y luego voltea a la barda
+    if(LZ.st==='swing')lzReset();
+    const q=mPos(A.dir||1),T=mode==='mpie'?F:P,dx=q[0]-T.x,dz=q[1]-T.z,d=Math.hypot(dx,dz);G.reface-=dt;G.refT=(G.refT||0)+dt;
+    if(G.refT>14){/* por si algo lo atora: lo deja en su lugar */if(mode==='mpie'){F.x=q[0];F.z=q[1];F.h=q[2];F.vf=0}else{resetA(P,q[0],q[1]);P.h=q[2]}['w','s','a','d'].forEach(k=>vk(k,false));G.reface=0}
+    else if(d>.45){G.reface=Math.max(G.reface,.05);if(mode==='mpie'){F.h+=wrapA(Math.atan2(-dx,-dz)-F.h)*Math.min(1,dt*6);keys.w=true;keys.s=keys.a=keys.d=false}else steerTo(q[0],q[1],d>4?4.2:2,.45)}
+    else{if(mode==='mpie'){keys.w=false;F.h+=wrapA(q[2]-F.h)*Math.min(1,dt*5);if(Math.abs(wrapA(q[2]-F.h))<.04)G.reface=0}
+      else{const ok=turnTo(q[2],.06);if(ok){['w','s','a','d'].forEach(k=>vk(k,false));G.reface=0}}if(G.reface<=0){keys.w=keys.a=keys.d=keys.s=false}else G.reface=Math.max(G.reface,.05)}}G.ard=(G.ard===undefined?1:G.ard);G.ard+=clamp((A.dir||1)-G.ard,-dt*1.4,dt*1.4);
+  jcaj[1].door.rotation.y+=((A.st==='exit'||(A.st==='circ'&&G.mlap0<.6)?-Math.PI/2:0)-jcaj[1].door.rotation.y)*Math.min(1,dt*4);
+  if(A.st==='box'){A.vf=0;A.w=0;A.vx=A.vz=0;updArre(JA+(A.dir||1)*.35,0,dt,G.ard);G.arth=JA+(A.dir||1)*.35;const h=$('hint');h.textContent='Shift · abrir el cajón';h.classList.add('on');return}
+  if(A.st==='exit'){A.v=Math.min(10.8,A.v+7*dt);const wp=A.wp[A.wi],dx=wp[0]-A.x,dz=wp[1]-A.z;if(Math.hypot(dx,dz)<1.2)A.wi++;
+    A.w=clamp(wrapA(Math.atan2(-dx,-dz)-A.h)*6,-5,5);A.h+=A.w*dt;const f=fwd(A.h);A.vf=A.v;A.vx=f.x*A.v;A.vz=f.z*A.v;A.x+=A.vx*dt;A.z+=A.vz*dt;
+    G.arth+=((A.dir||1)*.2)*dt;updArre(G.arth,A.v*.6,dt,G.ard);
+    if(A.wi>=A.wp.length){A.st='circ';A.th=Math.atan2(A.x,A.z+80);G.arth=A.th;G.lap=0;G.mlap0=0;G.wait=false;G.busy=false;msg('¡Ya la arrean!','Primera vuelta · florea y tírale en la segunda')}return}
+  // mientras el charro camina a su lugar la yegua se queda parada; ya que está en su lugar, arrancan a arrearla
+  if(keys.sp&&LZ.st==='idle'&&!(G.reface>0)&&!G.busy&&!G.wait&&!G.mc&&A.st==='circ'&&!(TM&&TM.bot))lzStart(); // si ya tenías Espacio apretado, empieza a florear en cuanto llegas
+  const mHold=A.st==='circ'&&G.reface>0;if(mHold){A.vf=0;A.w=0;A.vx=A.vz=0;G.lap=0;G.mwait=true}else if(A.st==='circ'&&G.mwait){G.mwait=false;A.turnT=1.4;msg('¡Ahí va la yegua!','Primera vuelta · la mangana va en la segunda')}
+  if(A.st==='circ'&&!mHold)G.mlap0=(G.mlap0||0)+A.v/17.2*dt;
+  if(A.st==='circ'&&!mHold){circMare(A,dt,A.v);G.arth=A.th;if(!G.busy&&!G.mc&&LZ.st!=='caught'&&LZ.st!=='fly'&&LZ.st!=='open'){G.lap=(G.lap||0)+A.v/17.2*dt;if(G.lap>=2*TAU){tiroRes(0,'dio 2 vueltas');msg('¡Dos vueltas!','La yegua dio 2 vueltas sin mangana · cero');lzReset()}}}else if(!mHold)G.arth+=(A.dir||1)*3/17.2*dt;
+  updArre(G.arth,mHold?0:A.st==='circ'?A.v:3,dt,G.ard);
   if(mode==='mcab'){for(const B of[A,...arre])collideAnimals(P,B,1,1e6);collideWalls(P);decompose(P)}
   if(G.relT>0){G.relT-=dt;if(G.relT<=0)lzReset()}
-  if(G.nextT>0){G.nextT-=dt;if(G.nextT<=0){if(G.tiro>=3){G.done=true;showEnd(72,G.res.map((r,i)=>['Tiro '+(i+1)+' · '+r[1],r[0]]))}else{G.tiro++;G.busy=false;G.lap=0;renderPanel();const nd=mangDir(G.tiro);if(nd!==(A.dir||1)){A.dir=nd;A.turnT=1.4}G.reface=1.2;msg('Tiro '+G.tiro,(nd<0?'Esta pasa de contra':'Esta pasa de máscara')+' · la yegua no debe dar 2 vueltas')}}}
+  if(G.nextT>0){G.nextT-=dt;if(G.nextT<=0){if(G.tiro>=3){G.done=true;showEnd(72,G.res.map((r,i)=>['Tiro '+(i+1)+' · '+r[1],r[0]]))}else{G.tiro++;G.busy=false;G.lap=0;renderPanel();const nd=mangDir(G.tiro);if(nd!==(A.dir||1)){A.dir=nd;A.turnT=1.4}G.reface=1;G.refT=0;msg('Tiro '+G.tiro,(nd<0?'De contra: tírala enfrente de la manga':'De máscara')+' · se tira en la segunda vuelta')}}}
   const h=$('hint');h.textContent=G.mc&&!G.mc.pull?'¡Échate atrás! · S':LZ.st==='swing'?'Floreando · suelta Espacio para rematar':'Mantén Espacio para florear';h.classList.toggle('on',!G.done&&(!G.busy||(G.mc&&!G.mc.pull)))}
 
 // ================= TERNA EN EL RUEDO =================
@@ -1847,7 +1874,7 @@ function ternaSwap(why){const T=G.tr;if(!T||T.sw)return false;T.sw=true;T.role=T
   msg(why+' · ¡cambio de lazos!',T.role==='cabeza'?'Ahora tú echas el lazo cabecero y tu compañero el pial · 20 puntos cada lazo':'Ahora tu compañero echa el lazo cabecero y tú el pial · 20 puntos cada lazo');narr('Falló el cabecero: cambian de lazo, cada uno vale veinte.',2);renderPanel();return true}
 function ternaPick(role){$('tpick').hidden=true;G.tr.role=role;ternaTiro();renderPanel()}
 const TDIR=-1; // el toro de la terna corre de contra
-function ternaTiro(){resetA(P,0,0);tPlace(P,1.57,10.6);tPlace(tPar,.55,10.6);tPar.vf=0;tPar.w=0;resetA(tTer,0,0);tTer.th=.95;tTer.av=0;tTer.yell=1.5;Object.assign(G.tr,{pts:0,psw:0,pc:false,pt:0,ps:'flor',pcT:0,pull:0,down:false,lap:0,waitT:0,cwT:0,pwT:0,pHeld:false,sw:false});G.busy=false;G.wait=false;
+function ternaTiro(){resetA(P,0,0);tPlace(P,1.57,10.6);tPlace(tPar,.55,10.6);tPar.vf=0;tPar.w=0;tPar._px=undefined;resetA(tTer,0,0);tTer.th=.95;tTer.av=0;tTer.yell=1.5;Object.assign(G.tr,{pts:0,psw:0,pc:false,pt:0,ps:'flor',pcT:0,pull:0,down:false,lap:0,waitT:0,cwT:0,pwT:0,pHeld:false,sw:false});G.busy=false;G.wait=false;
   resetA(tb,0,0);Object.assign(tb,{st:'tcirc',th:.4,v:6.6,roll:0,afterUp:null,fallen:false,pial:false});rigVis(tb.rig,true);lzReset();
   msg('Sale el toro de contra',G.tr.role==='cabeza'?'Florea 8 s y échale el lazo cabecero':'Espera a que tu compañero lace la cabeza; luego florea 8 s y pialalo')}
 // mueve al compañero (tPar): el pialador se arrima atrás del toro lazado; el cabecero, tras 3 s, galopa por dentro junto al toro
@@ -1914,7 +1941,13 @@ function updTerna(dt){const T=G.tr;if(!T)return;const A=tb;P.brace=false;
     const v=Math.abs(B.av*RA);B.h=B.th-TDIR*Math.PI/2;B.vf=v;B.w=B.av;B.acc=0;const f=fwd(B.h);B.vx=f.x*v;B.vz=f.z*v;
     if(B.rig.arm){if(v>1.5){const a=TT*7.5;B.rig.arm.rotation.set(-2.3+Math.sin(a)*.55,0,-.35+Math.cos(a)*.25)}else B.rig.arm.rotation.set(-.2,0,0)}
     if(run&&v>2){B.yell-=dt;if(B.yell<0){B.yell=rnd(2.5,4.5);noise(.18,700,4,.05,.01)}}}
-  [tPar,tTer].forEach(B=>{animate(B,dt);poseRig(B)});
+  // que el compañero no se encime en el otro charro, en el tercer charro ni en el toro
+  for(const[o,mn]of[[tTer,2.6],[P,2.6],[tb,1.9]]){const dx=tPar.x-o.x,dz=tPar.z-o.z,d=Math.hypot(dx,dz);if(d<mn&&d>1e-4){const k=(mn-d)/d;tPar.x+=dx*k;tPar.z+=dz*k}}
+  // la animación del compañero sigue a lo que de veras se movió (si está parado o atorado, no galopa en su lugar)
+  // (sólo para la animación: no toca la velocidad con la que el compañero se mueve y laza)
+  let svP=tPar.vf,svX=tPar.vx,svZ=tPar.vz;{const B=tPar;if(B._px===undefined){B._px=B.x;B._pz=B.z}const f=fwd(B.h),sp=dt>0?Math.max(0,((B.x-B._px)*f.x+(B.z-B._pz)*f.z)/dt):0;B._px=B.x;B._pz=B.z;
+    B._as=(B._as||0)+(sp-(B._as||0))*Math.min(1,dt*8);const av=B._as<.3?0:B._as;B.vf=av;B.vx=f.x*av;B.vz=f.z*av}
+  [tPar,tTer].forEach(B=>{animate(B,dt);poseRig(B)});tPar.vf=svP;tPar.vx=svX;tPar.vz=svZ;
   if(G.relT>0){G.relT-=dt;if(G.relT<=0){lzReset();T.ps='off'}}
   if(G.nextT>0){G.nextT-=dt;if(G.nextT<=0){G.done=true;showEnd(56,G.res.map(r=>['Toro · '+r[1],r[0]]))}}
   const h=$('hint');h.textContent=LZ.st==='swing'?(LZ.sw<8?'Floreo '+LZ.sw.toFixed(1)+' / 8 s · sigue floreando':T.role==='pial'&&T.ps!=='caught'?'Sigue floreando · espera al cabecero':'¡Ya! Suelta Espacio · '+(T.role==='cabeza'?'lazo cabecero':'pial a las patas')):
@@ -2163,9 +2196,9 @@ function botStep(dt){const B=TM.B,sk=TM.skill;B.t+=dt;if(B.t<1.8){vkOff();return
   else if(mode==='mpie'||mode==='mcab'||mode==='terna'){
     if(mode==='terna'&&G.tr&&!G.tr.role){ternaPick('cabeza');return}
     const A=mode==='terna'?tb:G.m,t=lzTarget(),ta=Math.atan2(t.x,t.z+80),dr=mode==='terna'?TDIR:(A.dir||1),d=((dr*(ta-A.th))%TAU+TAU)%TAU,run=mode==='terna'?A.st==='tcirc':A.st==='circ',w0=mode==='terna'?[3.9,4.15]:[1.0,1.4];
-    const mang=mode!=='terna';
-    if(LZ.st==='swing'){if(B.rel===undefined)B.rel=(mode==='terna'?.3:.42)+jit()*(1-sk)*.45+(botMiss()?(Math.random()<.5?-.42:.5):0);if(d<B.rel&&(!mang||LZ.sw>1.2)||(!mang&&d>5.8))vk('sp',false)}
-    else if(LZ.st==='idle'&&!G.busy&&!G.mc&&run&&(mang?(B.t>2.2):(d>w0[0]&&d<w0[1]))){B.rel=undefined;if(keys.sp)vk('sp',false);else vk('sp',true)}
+    const mang=mode!=='terna';if(mang&&A.st==='box'){vkOff();B.op=(B.op||0)+dt;if(B.op>.8){openGate();B.op=-99}return}if(mang)B.op=0;const lapOK=!mang||(G.lap||0)>=TAU;
+    if(LZ.st==='swing'){if(B.rel===undefined)B.rel=(mode==='terna'?.3:.42)+jit()*(1-sk)*.45+(botMiss()?(Math.random()<.5?-.42:.5):0);if(lapOK&&(d<B.rel&&(!mang||LZ.sw>1.2)||(!mang&&d>5.8)))vk('sp',false)}
+    else if(LZ.st==='idle'&&!G.busy&&!G.mc&&run&&(mang?(B.t>2.2&&(G.lap||0)>TAU-1.2):(d>w0[0]&&d<w0[1]))){B.rel=undefined;if(keys.sp)vk('sp',false);else vk('sp',true)}
     else if(keys.sp&&LZ.st!=='swing')vk('sp',false);
     const pull=mode==='terna'?(G.tr&&G.tr.pc&&G.tr.ps==='caught'&&!G.tr.down):(G.mc&&!G.mc.pull)||(G.mc&&G.mc.pull&&!G.mc.done);
     if(pull){B.hr=(B.hr===undefined?.25+(1-sk)*1.6*Math.random():B.hr)-dt;vk('s',B.hr<=0)}else{B.hr=undefined;vk('s',false)}}
