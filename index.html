@@ -2784,6 +2784,9 @@ function lvSend(){if(!(TM&&TM.online&&TM.cur&&tmRun()&&!TM.doneTurn&&mode!=='des
   const now=performance.now();if(now-ON.lastLive<66)return;ON.lastLive=now;ON.live=null;let base=2800;try{base=3850-new TextEncoder().encode(JSON.stringify(onPres())).length}catch(e){}try{ON.live=lvCapture(Math.max(400,base))}catch(e){ON.live=null}onPub()}
 
 /*NET*/
+// servidores para atravesar módems y datos móviles (STUN) y, si no se puede directo, pasar por un relevo (TURN)
+const PCFG={debug:1,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']},
+  {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp','turns:openrelay.metered.ca:443'],username:'openrelayproject',credential:'openrelayproject'}]}};
 // conexión directa entre navegadores (PeerJS): el anfitrión queda registrado con su código, los demás se conectan a él y él reparte los datos a todos
 function onConnect(code){return new Promise(res=>{let done=false;const ok=v=>{if(!done){done=true;res(v)}};
   if(!window.Peer){onStatus('No cargó la conexión en línea. Revisa tu internet y recarga la página.');ok(false);return}
@@ -2793,12 +2796,17 @@ function onConnect(code){return new Promise(res=>{let done=false;const ok=v=>{if
   const later=()=>{if(!relayT)relayT=setTimeout(relay,40)};
   const net={pub(o){mine=o;if(ON.role==='host')later();else if(host&&host.open)try{host.send(o)}catch(e){}},close(){try{peer&&peer.destroy()}catch(e){}}};
   const err=e=>{const t=e&&e.type;onStatus(t==='unavailable-id'?'Ese código ya está en uso. Vuelve a tocar Hacer partida.':t==='peer-unavailable'?'No encontramos la partida '+code+'. Revisa el código y que tu amigo tenga abierta la pantalla con su código.':'Error de conexión ('+(t||'desconocido')+'). Revisa tu internet.');ok(false)};
-  try{if(ON.role==='host'){peer=new Peer(id);peer.on('open',()=>{ON.net=net;ok(true)});
+  const keep=()=>{peer.on('disconnected',()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}})};
+  try{if(ON.role==='host'){peer=new Peer(id,PCFG);keep();peer.on('open',()=>{ON.net=net;ok(true)});
       peer.on('connection',c=>{c.on('data',d=>{if(d&&d.app==='lienzo2'&&typeof d.pid==='string'&&d.pid!==ON.pid){c._pid=d.pid;conns.set(d.pid,c);all[d.pid]=d;deliver();later()}});
         c.on('close',()=>{if(c._pid&&conns.get(c._pid)===c){conns.delete(c._pid);delete all[c._pid];deliver();later()}});c.on('error',()=>{})});peer.on('error',err)}
-    else{peer=new Peer();peer.on('open',()=>{host=peer.connect(id,{reliable:true});host.on('open',()=>{if(mine)try{host.send(mine)}catch(e){}});
-        host.on('data',d=>{if(d&&Array.isArray(d.all)){all={};d.all.forEach(p=>{if(p&&typeof p.pid==='string'&&p.pid!==ON.pid)all[p.pid]=p});deliver()}});
-        host.on('close',()=>{all={};deliver()});host.on('error',()=>{});ON.net=net;ok(true)});peer.on('error',err)}}catch(e){onStatus('No se pudo iniciar la conexión.');ok(false)}
+    else{peer=new Peer(PCFG);keep();let tries=0;
+      // se conecta al anfitrión; si en 8 s no abre el canal, lo vuelve a intentar (hasta 4 veces)
+      const dial=()=>{tries++;const c=peer.connect(id,{reliable:true});host=c;const to=setTimeout(()=>{if(!c.open&&host===c){try{c.close()}catch(e){}if(tries<4){onStatus('Conectando con la partida '+code+'… (intento '+(tries+1)+')');dial()}else onStatus('No se pudo conectar con tu amigo. Prueben los dos con el mismo link de GitHub, recarguen la página y vuelvan a intentar; si uno está con datos móviles, prueben con Wi-Fi.')}},8000);
+        c.on('open',()=>{clearTimeout(to);if(mine)try{c.send(mine)}catch(e){}});
+        c.on('data',d=>{if(d&&Array.isArray(d.all)){all={};d.all.forEach(p=>{if(p&&typeof p.pid==='string'&&p.pid!==ON.pid)all[p.pid]=p});deliver()}});
+        c.on('close',()=>{if(host!==c)return;all={};deliver();if(ON.st==='lobby'||ON.st==='play'||ON.st==='teams')setTimeout(()=>{if(host===c&&!peer.destroyed)dial()},1500)});c.on('error',()=>{})};
+      peer.on('open',()=>{if(!host)dial();ON.net=net;ok(true)});peer.on('error',e=>{if(done&&e&&e.type==='peer-unavailable'&&tries<4){setTimeout(()=>{if(!peer.destroyed&&!(host&&host.open))dial()},2000);return}err(e)})}}catch(e){onStatus('No se pudo iniciar la conexión.');ok(false)}
   setTimeout(()=>{if(!done)onStatus('La conexión tarda mucho. Revisa tu internet e inténtalo otra vez.');ok(false)},15000)})}
 /*/NET*/
 // ================= PASEO LIBRE ONLINE Y DESAFÍO DEL TORO =================
