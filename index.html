@@ -427,7 +427,9 @@ flat(new THREE.PlaneGeometry(2.6,70.6),dirtM,7.55,.015,-25.6);mesh(Bx(.3,1.9,9.4
 const g0=Math.asin(6.175/20.17);
 const JC=[.596,.75,.904]; // cajones de lado (de costado a la barda): la puerta es el lado largo que da al ruedo
 {const ruedoWallM=SM(0xffffff,{map:wallRT,roughness:.85,side:THREE.DoubleSide}),railD=Object.assign(railM.clone(),{side:THREE.DoubleSide}),gh=1.25/20.17;let a0=g0;
-  for(const g of[...JC.map(a=>a<0?TAU+a:a).sort((a,b)=>a-b),null]){const a1=g===null?TAU-g0:g-gh,L=a1-a0,sg=Math.max(4,Math.round(L*20));
+  let prevG=false;for(const g of[...JC.map(a=>a<0?TAU+a:a).sort((a,b)=>a-b),null]){const a1=g===null?TAU-g0:g-gh,L=a1-a0,sg=Math.max(4,Math.round(L*20));
+    if(prevG&&g!==null){a0=g+gh;continue} // entre dos cajones no va barda: los cajones van unidos
+    prevG=g!==null;
     mesh(new THREE.CylinderGeometry(20.17,20.17,WH,sg,1,true,a0,L),ruedoWallM,[0,WH/2,-80]);mesh(new THREE.CylinderGeometry(20.5,20.5,WH,sg,1,true,a0,L),ruedoWallM,[0,WH/2,-80]);
     {const tp=mesh(new THREE.RingGeometry(20.15,20.52,sg,1,a0-Math.PI/2,L),railD,[0,WH,-80]);tp.rotation.x=-Math.PI/2}
     for(const ae of[a0,a1]){const e=mesh(Bx(.33,WH,.04),ruedoWallM,[20.335*Math.sin(ae),WH/2,-80+20.335*Math.cos(ae)]);e.rotation.y=ae+Math.PI/2}
@@ -445,7 +447,7 @@ const stoneM=SM(0xffffff,{map:TX(stoneC,1,1),normalMap:nrmOf(stoneC,3),roughness
 const pipeM=SM(0x9c1c26,{metalness:.4,roughness:.42}),ringM0=SM(0x8a8f95,{metalness:.7,roughness:.35});
 const jcaj=JC.map((a,ci)=>{const g=new THREE.Group(),r=20.75;g.position.set(r*Math.sin(a),0,-80+r*Math.cos(a));g.rotation.y=a;S.add(g);
   // el animal queda de costado a la barda; muros de piedra en las cabeceras, atrás tubo rojo que da al pasillo del regresadero
-  for(const s of[-1,1]){mesh(Bx(.3,2.3,1.3),stoneM,[s*1.42,1.15,0],g);mesh(Bx(.46,2.5,.46),yelM,[s*1.42,1.25,-.62],g);mesh(Bx(.52,.08,.52),yelM,[s*1.42,2.53,-.62],g)}
+  const wl={};for(const s of[-1,1]){if((ci===0&&s>0)||(ci===1)||(ci===2&&s<0)){}else{ /* el +x local apunta hacia el ángulo mayor: entre cajones no va división fija, sólo la puerta corrediza */const w=new THREE.Group();w.position.set(s*1.42,0,0);g.add(w);wl[s]=w;for(const y of[.35,.8,1.25,1.7,2.15])mesh(Cy(.032,.032,1.24,8),pipeM,[0,y,0],w).rotation.x=Math.PI/2;mesh(Cy(.05,.05,2.3,10),pipeM,[0,1.15,.62],w)}/* divisiones de tubo rojo, sin muros de piedra */mesh(Bx(.46,2.5,.46),yelM,[s*1.42,1.25,-.62],g);mesh(Bx(.52,.08,.52),yelM,[s*1.42,2.53,-.62],g)}
   for(const x of[-1.25,0,1.25])mesh(Cy(.05,.05,2.3,10),pipeM,[x,1.15,.64],g);
   for(const y of[.35,.8,1.25,1.7,2.15])mesh(Cy(.032,.032,2.6,8),pipeM,[0,y,.64],g).rotation.z=Math.PI/2;
   mesh(Bx(.7,.08,2.6),woodM,[0,1.35,1.05],g).rotation.y=Math.PI/2; // pasarela del que monta, por detrás
@@ -455,10 +457,22 @@ const jcaj=JC.map((a,ci)=>{const g=new THREE.Group(),r=20.75;g.position.set(r*Ma
   for(const y of[.96,1.16,1.36,1.56,1.7])mesh(Cy(.022,.022,2.42,8),blkM,[-1.25,y,0],d).rotation.z=Math.PI/2; // barrotes
   {const c=C(128,128,(x,w,h)=>{x.fillStyle='#f4f1ea';x.beginPath();x.arc(64,64,60,0,TAU);x.fill();x.strokeStyle='#bdb8ae';x.lineWidth=4;x.stroke();x.fillStyle='#1a1a1a';x.font='bold 78px Barlow,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(3-ci),64,68)});
     const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const n=new THREE.Mesh(new THREE.CircleGeometry(.2,32),new THREE.MeshStandardMaterial({map:t,roughness:.7}));n.position.set(-1.25,.5,-.05);n.rotation.y=Math.PI;d.add(n)}
-  return{g,a,door:d}});
+  return{g,a,door:d,wl}});
+// paso de la muerte: la yegua espera en el cajón 2 y sale por el 1 (se quita el muro entre los dos);
+// la puerta del cajón 1 queda abierta hacia adentro en diagonal, desde la esquina de atrás del lado de afuera hacia el frente del lado del cajón 2; la yegua sale luego luego al ruedo
+const PG={on:false,gate:null};
+// los tres cajones van unidos y se separan con puertas corredizas de tubo rojo que se deslizan hacia atrás, sobre un riel
+PG.sd=[0,1].map(k=>{const am=(JC[k]+JC[k+1])/2,g=new THREE.Group();g.position.set(20.75*Math.sin(am),0,-80+20.75*Math.cos(am));g.rotation.y=am;S.add(g);
+  mesh(Cy(.035,.035,3.2,8),ringM0,[0,2.42,.9],g).rotation.x=Math.PI/2; // riel de arriba
+  for(const z of[-.66,2.4])mesh(Cy(.045,.045,2.45,8),pipeM,[0,1.22,z],g);
+  const sl=new THREE.Group();g.add(sl);for(const z of[-.58,.58])mesh(Cy(.04,.04,2.3,8),pipeM,[0,1.15,z],sl);
+  for(const y of[.3,.75,1.2,1.65,2.1])mesh(Cy(.03,.03,1.16,8),pipeM,[0,y,0],sl).rotation.x=Math.PI/2;
+  mesh(Bx(.05,.7,1.1),pipeM,[0,.5,0],sl);for(const z of[-.45,.45])mesh(Cy(.05,.05,.1,8),ringM0,[0,2.36,z],sl).rotation.x=Math.PI/2; // rueditas
+  return sl});
+function pasoSetup(on){if(PG.on===on)return;PG.on=on;const d=jcaj[2].door;PG.sd.forEach(sl=>sl.position.z=0);
+  if(on){d.position.set(-1.25,0,.55);d.rotation.y=Math.PI+.42}else{d.position.set(1.25,0,-.6);d.rotation.y=0}}
 // pasillo detrás de los cajones que viene del regresadero (devolvedero): por aquí se cargan los cajones
-{const R2=23.3,a0=.46,a1=1.02,n=6;for(let k=0;k<n;k++){const p0=a0+(a1-a0)*k/n,p1=a0+(a1-a0)*(k+1)/n;pipePanel(R2*Math.sin(p0),-80+R2*Math.cos(p0),R2*Math.sin(p1),-80+R2*Math.cos(p1),1.9,4,0,2)}
-  pipePanel(21.4*Math.sin(1.02),-80+21.4*Math.cos(1.02),R2*Math.sin(1.02),-80+R2*Math.cos(1.02),1.9,4,0,2)}
+// (se quitó la barda de tubo rojo que iba atrás de los cajones: sólo estorbaba)
 // pared recta que sigue la barda del regresadero (mismo cemento y misma altura) con una puertita de cajón hacia donde se preparan los charros;
 // antes del ruedo deja un paso libre para que el regresadero siga conectado a los cajones
 {const z0=-54.5,z1=-58.9,dw=.9,dm=(z0+z1)/2;mesh(Bx(.25,1.9,z0-(dm+dw/2)),concW,[8.85,.95,(z0+dm+dw/2)/2]);mesh(Bx(.25,1.9,(dm-dw/2)-z1),concW,[8.85,.95,(dm-dw/2+z1)/2]);
@@ -1285,7 +1299,7 @@ function updScript(dt){const S=G.scr;S.t+=dt;const u=Math.min(1,S.t/S.dur),e=eas
       G.md={acc:0,lo:0,ready:0};{const ida=i===5||i===7;award(i,ida?0:3,ida?'¡Medio lado de ida!':'¡Medio lado de regreso! +3',ida?'✓':null,nxt)}}}}
 function updCala(dt){if(G.done)return;G.t+=dt;ring.visible=false;
   if(G.scr){updScript(dt);ring.visible=true;ring.position.set(G.i>=9?0:AX,.05,-80);return}
-  if(G.pi!==G.i){const was=G.pi;G.pi=G.i;if(was>=3&&was<=8&&G.i===was+1){calaAlign(0);return}} // después de cada lado y de cada medio lado, el caballo se acomoda solo viendo hacia adelante
+  if(G.pi!==G.i){const was=G.pi;G.pi=G.i;if(was>=3&&was<=8&&G.i===was+1){calaAlign(was>=5&&Math.abs(wrapA(P.h))>Math.PI/2?Math.PI:0);return}} // después de cada lado y de cada medio lado el caballo se endereza solo; tras un medio lado de ida se queda volteado (es medio giro), no se regresa al frente
   if(G.i===0){G.vmax=Math.max(G.vmax,P.vf);if(P.z<-60&&!P.slide)partida()}
   else if(G.i===1&&!P.slide){if(P.z<-92)award(1,0,'Te pasaste del rectángulo','✗','Pasa al cuadro de lados, a tu derecha');else if(Math.abs(P.vf)<.3)award(1,0,'Paraste sin rayar','✗','Pasa al cuadro de lados, a tu derecha')}
   else if(G.i>=5&&G.i<=8){ring.visible=true;ring.position.set(AX,.05,-80);if(G.scr)return;const M=G.md,want=(G.i===5||G.i===8?1:-1)*(G.side||1);
@@ -1363,7 +1377,7 @@ function updColeo(dt){const A=Bu;
   updColeoAnim(dt);
   const h=$('hint'),ci=colearInfo();h.textContent=A.st==='wait'?'Shift · abrir la puerta':G.col?'¡Coleando!':ci.ok?'¡Colea! · Espacio':'¡Pégate al toro!';h.classList.toggle('on',A.st==='wait'||!!G.col||(A.st==='run'&&ci.near))}
 // movimiento de los toros que esperan o regresan (en todos los modos)
-function updToros(dt){updCab(dt);
+function updToros(dt){updCab(dt);if(mode!=='paso')pasoSetup(false);
   devDoor.rotation.y+=(([...toros,...mares].some(A=>A.st==='ret'&&!A.inDev)?Math.PI/2:0)-devDoor.rotation.y)*Math.min(1,dt*3);
   gate.rotation.y=.78;SLD.position.y+=((claroOpen?1.75:0)-SLD.position.y)*Math.min(1,dt*(claroOpen?3.5:2.5));
   for(const A of[...toros,...mares]){if(A.st==='home')continue;
@@ -1661,9 +1675,9 @@ function cuadrilRope(hand){const f=fwd(F.h),r=right(F.h),cy=1.0+pie.root.positio
     WRAP.P[i].set(x,y,z)}
   WRAP.up(false);WRAP.m.visible=true}
 function tiroRes(p,label){if(G.res.length>=G.tiro)return;G.res.push([p,label]);G.score+=p;G.nextT=3;G.busy=true;renderPanel()}
-function onMiss(ground){if(ground&&mode!=='terna'){tiroRes(0,'la soga se quedó en el suelo');msg(mode==='piales'?'¡Pial fallido!':'¡Mangana fallida!','La soga se quedó 2 segundos en el suelo');return}tiroRes(mode==='terna'&&G.tr?(G.tr.pts||0):0,mode==='terna'&&G.tr&&G.tr.pts?'cabecero 28 · falló el pial':'falló');msg('¡Falló!',mode==='terna'?(G.tr.role==='cabeza'?'El lazo no agarró la cabeza':'El pial no agarró las patas'):'El lazo no agarró las '+(mode==='piales'?'patas':'manos'))}
+function onMiss(ground){if(mode==='terna'&&G.tr&&G.tr.role==='cabeza'&&!G.tr.pc&&!G.tr.sw&&ternaSwap('Fallaste el lazo cabecero'))return;if(ground&&mode!=='terna'){tiroRes(0,'la soga se quedó en el suelo');msg(mode==='piales'?'¡Pial fallido!':'¡Mangana fallida!','La soga se quedó 2 segundos en el suelo');return}tiroRes(mode==='terna'&&G.tr?(G.tr.pts||0):0,mode==='terna'&&G.tr&&G.tr.pts?'cabecero '+tVal()+' · falló el pial':'falló');msg('¡Falló!',mode==='terna'?(G.tr.role==='cabeza'?'El lazo no agarró la cabeza':'El pial no agarró las patas'):'El lazo no agarró las '+(mode==='piales'?'patas':'manos'))}
 function onCatch(m){
-  if(mode==='terna'){G.tr.pc=true;G.tr.pts=(G.tr.pts||0)+28;m.st='theld';m.v=0;m.vf=0;G.busy=false;msg(G.tr.role==='cabeza'?'¡Lazo cabecero!':'¡Lo pialaste!',G.tr.role==='cabeza'?'Ahora tu compañero lo pialará':'¡Chorreen! Mantén S');thump(70,.4,.2);return}
+  if(mode==='terna'){G.tr.pc=true;G.tr.pts=(G.tr.pts||0)+tVal();m.st='theld';m.v=0;m.vf=0;G.busy=false;msg(G.tr.role==='cabeza'?'¡Lazo cabecero!':'¡Lo pialaste!',G.tr.role==='cabeza'?'Ahora tu compañero lo pialará':'¡Chorreen! Mantén S');thump(70,.4,.2);return}
   if(mode==='piales'){const k=['remolineado',18];G.pname=k[0];G.pbase=k[1];
     m.st='held';m.pial=true;msg('¡Lo pialaste!','Mantén S y chorrea en la cabeza de la silla antes de los 90 m');thump(70,.4,.2);return}
   const r=mode==='mpie'?Math.hypot(F.x,F.z+80):Math.hypot(P.x,P.z+80),cross=r>16?6:0;let base=10,lab=(m.dir||1)<0?'de contra':'de máscara';
@@ -1826,9 +1840,14 @@ function startTerna(){G.tiro=1;G.res=[];G.busy=true;G.wait=true;G.tr={role:null}
   msg('Terna en el ruedo','Elige tu lazo · el tercer charro arrea al toro')}
 const PK={sp:false,s:false};
 function coopIn(){if(!TM||!TM.coop||!TM.partner||TM.coopMe)return null;const d=ON.peers[TM.partner];if(!d||d.st==='left')return null;const t=Array.isArray(d.ti)&&d.ti[0]===tmK()?d.ti:[0,0,0];return{sp:!!t[1],s:!!t[2]}}
+// si falla el cabecero, se cambian los papeles: el pialador tiene una oportunidad de lazar la cabeza y el que era cabecero echa el pial; cada lazo vale 20
+const tVal=()=>G.tr&&G.tr.sw?20:28;
+function ternaSwap(why){const T=G.tr;if(!T||T.sw)return false;T.sw=true;T.role=T.role==='cabeza'?'pial':'cabeza';Object.assign(T,{pts:0,psw:0,pc:false,pt:0,ps:'flor',pcT:0,pull:0,down:false,lap:0,waitT:0,cwT:0,pwT:0,pHeld:false,waitMsg:0});
+  lzReset();if(tPar.rig.arm)tPar.rig.arm.rotation.set(0,0,0);pLoop.visible=pRope.visible=false;tb.st='tcirc';tb.v=Math.max(tb.v,6.6);
+  msg(why+' · ¡cambio de lazos!',T.role==='cabeza'?'Ahora tú echas el lazo cabecero y tu compañero el pial · 20 puntos cada lazo':'Ahora tu compañero echa el lazo cabecero y tú el pial · 20 puntos cada lazo');narr('Falló el cabecero: cambian de lazo, cada uno vale veinte.',2);renderPanel();return true}
 function ternaPick(role){$('tpick').hidden=true;G.tr.role=role;ternaTiro();renderPanel()}
 const TDIR=-1; // el toro de la terna corre de contra
-function ternaTiro(){resetA(P,0,0);tPlace(P,1.57,10.6);tPlace(tPar,.55,10.6);tPar.vf=0;tPar.w=0;resetA(tTer,0,0);tTer.th=.95;tTer.av=0;tTer.yell=1.5;Object.assign(G.tr,{pts:0,psw:0,pc:false,pt:0,ps:'flor',pcT:0,pull:0,down:false,lap:0,waitT:0,cwT:0,pwT:0,pHeld:false});G.busy=false;G.wait=false;
+function ternaTiro(){resetA(P,0,0);tPlace(P,1.57,10.6);tPlace(tPar,.55,10.6);tPar.vf=0;tPar.w=0;resetA(tTer,0,0);tTer.th=.95;tTer.av=0;tTer.yell=1.5;Object.assign(G.tr,{pts:0,psw:0,pc:false,pt:0,ps:'flor',pcT:0,pull:0,down:false,lap:0,waitT:0,cwT:0,pwT:0,pHeld:false,sw:false});G.busy=false;G.wait=false;
   resetA(tb,0,0);Object.assign(tb,{st:'tcirc',th:.4,v:6.6,roll:0,afterUp:null,fallen:false,pial:false});rigVis(tb.rig,true);lzReset();
   msg('Sale el toro de contra',G.tr.role==='cabeza'?'Florea 8 s y échale el lazo cabecero':'Espera a que tu compañero lace la cabeza; luego florea 8 s y pialalo')}
 // mueve al compañero (tPar): el pialador se arrima atrás del toro lazado; el cabecero, tras 3 s, galopa por dentro junto al toro
@@ -1851,7 +1870,7 @@ function updTerna(dt){const T=G.tr;if(!T)return;const A=tb;P.brace=false;
   for(const B of[tb,tPar,tTer])collideAnimals(P,B,1,1e6);collideWalls(P);decompose(P);
   // toro corriendo alrededor del ruedo, pegado a la barda
   if(A.st==='tcirc'){A.th+=TDIR*A.v/TR*dt;const r=TR+Math.sin(A.th*3)*.3;A.x=r*Math.sin(A.th);A.z=-80+r*Math.cos(A.th);A.h=A.th-TDIR*Math.PI/2;A.vf=A.v;A.w=TDIR*A.v/TR;const f=fwd(A.h);A.vx=f.x*A.v;A.vz=f.z*A.v;
-    if(!G.busy&&LZ.st!=='caught'){T.lap+=A.v/TR*dt;if(T.lap>=2*TAU){tiroRes(0,'dio 2 vueltas');msg('¡Dos vueltas!','El toro dio 2 vueltas sin lazo · cero');lzReset()}}}
+    if(!G.busy&&LZ.st!=='caught'){T.lap+=A.v/TR*dt;if(T.lap>=2*TAU){if(!T.pc&&T.ps!=='caught'&&ternaSwap('El cabecero no lazó en 2 vueltas'))return;tiroRes(0,'dio 2 vueltas');msg('¡Dos vueltas!','El toro dio 2 vueltas sin lazo · cero');lzReset()}}}
   else if(A.st==='theld'){A.v=Math.max(0,A.v-5*dt);A.th+=TDIR*A.v/TR*dt;const r=TR;A.x=r*Math.sin(A.th);A.z=-80+r*Math.cos(A.th);A.h=A.th-TDIR*Math.PI/2;A.vf=A.v;A.w=0;A.vx=A.vz=0}
   else if(A.st==='gone'){rigVis(A.rig,false);A.st='home'}
   // compañero: florea, lanza cuando lazas tú, y chorrea
@@ -1864,7 +1883,7 @@ function updTerna(dt){const T=G.tr;if(!T)return;const A=tb;P.brace=false;
     if(H.sp&&canF){T.psw=(T.psw||0)+dt;c=partnerFloreo(tPar,T.psw);T.lastC=(T.lastC||new THREE.Vector3()).copy(c)}else{if(tPar.rig.arm)tPar.rig.arm.rotation.set(0,0,0);if(H.sp&&!canF&&!T.waitMsg){T.waitMsg=1;msg('Espera al cabecero','El pialador no puede florear hasta que lacen la cabeza')}}
     if(T.pHeld&&!H.sp&&canF){if((T.psw||0)<8){msg('¡Floreo incompleto!','Su compañero floreó '+(T.psw||0).toFixed(1)+' de 8 s');T.psw=0}
       else{let ok;if(other==='pial')ok=!!T.pc&&near;else ok=A.st==='tcirc'&&near;
-        if(ok){go=true;c=T.lastC}else{T.psw=0;T.ps='pmiss';T.pt=0;msg('¡Falló su compañero!',other==='pial'?'Hay que estar cerca de las patas':'Hay que estar junto a la cabeza del toro')}}}
+        if(ok){go=true;c=T.lastC}else if(other==='cabeza'&&!T.sw){ternaSwap('Falló tu compañero el lazo cabecero');return}else if(other==='cabeza'){tiroRes(0,'fallaron los dos cabeceros');msg('¡Falló otra vez!','Nadie lazó la cabeza · cero');lzReset();return}else{T.psw=0;T.ps='pmiss';T.pt=0;msg('¡Falló su compañero!','Hay que estar cerca de las patas')}}}
     T.pHeld=H.sp;
     if(go){T.ps='fly';T.pt=0;T.f0=c.clone();tPar.rig.arm.rotation.set(0,0,0)}}
   else if(!G.busy&&T.ps==='flor'&&T.role){pLoop.visible=false;pRope.visible=false;let go=false,c=null;
@@ -1876,17 +1895,17 @@ function updTerna(dt){const T=G.tr;if(!T)return;const A=tb;P.brace=false;
     if(go){T.ps='fly';T.pt=0;T.f0=c.clone();tPar.rig.arm.rotation.set(0,0,0)}}
   else if(T.ps==='pmiss'){T.pt+=dt;pLoop.visible=false;pRope.visible=false;if(tPar.rig.arm)tPar.rig.arm.rotation.set(0,0,0);if(T.pt>1.2){T.ps='flor';T.pHeld=false}}
   else if(T.ps==='fly'){T.pt+=dt;pLoop.visible=true;const k=Math.min(1,T.pt/.45),tg=tTarget(other,_tp);pLoop.position.lerpVectors(T.f0,tg,k);pLoop.position.y+=Math.sin(k*Math.PI)*1.1;pLoop.rotation.set(Math.PI/2,0,T.pt*8);pLoop.scale.setScalar(1.6-1.25*k);tRope(hP,pLoop.position);
-    tPar.rig.arm.rotation.set(-1.2,0,-.2);if(k>=1){T.ps='caught';T.pts=(T.pts||0)+28;if(other==='cabeza'){A.v=0;A.vf=0;A.st='theld'}msg(other==='cabeza'?'¡Su compañero lazó la cabeza!':'¡Su compañero lo pialó!',T.pc?'¡Chorreen! Mantén S':'El toro está quieto · ahora pialalo de las patas traseras');thump(65,.35,.2);G.focT=Math.max(G.focT||0,1)}}
+    tPar.rig.arm.rotation.set(-1.2,0,-.2);if(k>=1){T.ps='caught';T.pts=(T.pts||0)+tVal();if(other==='cabeza'){A.v=0;A.vf=0;A.st='theld'}msg(other==='cabeza'?'¡Su compañero lazó la cabeza!':'¡Su compañero lo pialó!',T.pc?'¡Chorreen! Mantén S':'El toro está quieto · ahora pialalo de las patas traseras');thump(65,.35,.2);G.focT=Math.max(G.focT||0,1)}}
   else if(T.ps==='caught'){const tg=tTarget(other,_tp);pLoop.position.copy(tg);pLoop.rotation.set(other==='cabeza'?0:Math.PI/2,other==='cabeza'?A.h:0,0);pLoop.scale.setScalar(other==='cabeza'?.32:.22);
     tPar.rig.arm.rotation.set(-.5,0,0);if(T.pull>0||T.down){_tq.set(0,.75,-.41);tPar.rig.body.localToWorld(_tq);tRope(tg,_tq)}else tRope(hP,tg);tPar.brace=T.pull>0}
   else{pLoop.visible=false;pRope.visible=false;tPar.brace=false;if(tPar.rig.arm)tPar.rig.arm.rotation.set(0,0,0)}
-  if(T.role==='cabeza'&&T.pc&&T.ps!=='caught'&&!G.busy){T.cwT=(T.cwT||0)+dt;if(T.cwT>30){tiroRes(T.pts||0,'cabecero 28 · falló el pial');msg('¡Se acabó el tiempo!','Su compañero no lo pialó');lzReset()}}
-  if(T.role==='pial'&&T.ps==='caught'&&!T.pc&&!G.busy){T.pwT=(T.pwT||0)+dt;if(T.pwT>30){tiroRes(T.pts||0,'cabecero 28 · no lo pialó');msg('¡Se acabó el tiempo!','No le echaste el pial');lzReset()}}
+  if(T.role==='cabeza'&&T.pc&&T.ps!=='caught'&&!G.busy){T.cwT=(T.cwT||0)+dt;if(T.cwT>30){tiroRes(T.pts||0,'cabecero '+tVal()+' · falló el pial');msg('¡Se acabó el tiempo!','Su compañero no lo pialó');lzReset()}}
+  if(T.role==='pial'&&T.ps==='caught'&&!T.pc&&!G.busy){T.pwT=(T.pwT||0)+dt;if(T.pwT>30){tiroRes(T.pts||0,'cabecero '+tVal()+' · no lo pialó');msg('¡Se acabó el tiempo!','No le echaste el pial');lzReset()}}
   // los dos lazos puestos: chorrear para tumbar
   if(T.pc&&T.ps==='caught'&&!T.down&&!G.busy){T.waitT+=dt;
     if(keys.s||(H&&H.s)){if(!T.pull){noise(.6,500,1.5,.25,.02);G.focT=3}T.pull+=dt;P.brace=true;decompose(P);P.vf*=Math.exp(-dt*6);recompose(P);
       if(Math.random()<.6){_tq.set(0,.8,-.41);P.rig.body.localToWorld(_tq);puff(_tq.x,_tq.y,_tq.z,1,.3,.35)}
-      if(T.pull>.6){T.down=true;const p=T.pts||56;tiroRes(p,'cabecero 28 + pial 28');
+      if(T.pull>.6){T.down=true;const p=T.pts||2*tVal();tiroRes(p,'cabecero '+tVal()+' + pial '+tVal()+(T.sw?' (cambio de lazos)':''));
         msg('¡Tumbaron al toro!','+'+p+' puntos');cheer();thump(55,.6,.4);Object.assign(A,{st:'fall',rw:-6.5,timer:2.4,fallen:true,afterUp:'gone',vx:0,vz:0,vf:0});G.relT=2.2}}
     else if(T.waitT>4){tiroRes(T.pts||0,'lazos sin chorreo');msg('¡Se zafó!','Había que chorrear con S');lzReset();Object.assign(A,{st:'tcirc',v:6.6});T.ps='off'}}
   // tercer charro: arrea al toro, cabalgando detrás y por dentro, agitando el brazo
@@ -1908,9 +1927,9 @@ const bruta={};{const r=buildHorse({rider:false,coat:0xb08a5a,dark:0x3a2614,mane
   const rr=buildRider(r.body,{jinete:true,bare:true});rr.rd.position.set(0,.47,-.12);rigVis(r,false);bruta.rig=r;bruta.rider=rr;bruta.rdPos=rr.rd.position.clone()}
 let BR=null;
 function setPRig(r){if(P.rig===r)return;rigVis(P.rig,false);P.rig=r;r.chains.forEach(c=>c.reset())}
-function startPaso(){G.jumped=false;G.prog=0;BR=mkA(bruta.rig,{st:'box',th:JA,v:0,roll:0,x:20.75*Math.sin(JA),z:-80+20.75*Math.cos(JA),h:JA-Math.PI/2,wi:0,wp:[[18.6*Math.sin(JA),-80+18.6*Math.cos(JA)],[17.2*Math.sin(JA+.42),-80+17.2*Math.cos(JA+.42)]]});rigVis(bruta.rig,true);bruta.rig.chains.forEach(c=>c.reset());jcaj[1].door.rotation.y=0;
+function startPaso(){G.jumped=false;G.prog=0;const J1=JC[2];pasoSetup(true);BR=mkA(bruta.rig,{st:'box',th:JA,v:0,roll:0,x:20.75*Math.sin(JA),z:-80+20.75*Math.cos(JA),h:JA-Math.PI/2,wi:0,wp:[[20.55*Math.sin(J1-.065),-80+20.55*Math.cos(J1-.065)],[18.4*Math.sin(J1-.03),-80+18.4*Math.cos(J1-.03)],[17.2*Math.sin(J1+.42),-80+17.2*Math.cos(J1+.42)]]});rigVis(bruta.rig,true);bruta.rig.chains.forEach(c=>c.reset());jcaj[1].door.rotation.y=0;
   bruta.rig.body.add(bruta.rider.rd);bruta.rider.rd.position.copy(bruta.rdPos);bruta.rider.rd.rotation.set(0,0,0);bruta.rider.rd.visible=false;
-  arreVis(true);G.th0=JA;G.go=0;const t=JA-.35,r=15.3;resetA(P,r*Math.sin(t),-80+r*Math.cos(t));P.h=t-Math.PI/2;
+  arreVis(true);G.th0=J1;G.go=0;const t=J1-.35,r=15.3;resetA(P,r*Math.sin(t),-80+r*Math.cos(t));P.h=t-Math.PI/2;
   msg('Paso de la muerte','Shift abre el cajón · empareja por la izquierda de la yegua y pulsa Espacio para brincar · 2 vueltas')}
 function pasoInfo(){if(mode!=='paso'||G.jumped||!BR||BR.st!=='circ'||BR.v<3)return{ok:false};const f=fwd(BR.h),r=right(BR.h),dx=P.x-BR.x,dz=P.z-BR.z,lon=dx*f.x+dz*f.z,lat=dx*r.x+dz*r.z;
   return{ok:lat<-.8&&lat>-2.5&&Math.abs(lon)<1.3&&Math.abs(P.vf-BR.v)<2.5}}
@@ -1920,14 +1939,15 @@ function doPaso(){G.jumped=true;const prog=G.prog,v=Math.floor(prog)+1,c=Math.fl
   Object.assign(J,{kind:'yegua',o:bruta,st:'buck',rider:true,I:1,bp:0,b:0,bv:0,f:0,fv:0,kick:0,tt:0,spin:1,good:0,ride:0,T:7,fly:null,rad:.5,pts:[1.0,0,-.9],gs:1,maxSweep:1.2,w:0});J.sd=sdR;
   $('bal').style.display='block';msg('¡Paso de la muerte!',lab+' · ahora aguanta hasta que deje de reparar');cheer();shake=.6;thump(60,.5,.3);renderPanel()}
 function updPaso(dt){
-  jcaj[1].door.rotation.y+=((BR&&BR.st!=='box'&&BR.st!=='circ'||(BR&&BR.st==='circ'&&G.prog<.15)?-Math.PI/2:0)-jcaj[1].door.rotation.y)*Math.min(1,dt*4);
+  pasoSetup(true);jcaj[1].door.rotation.y=0;{const op=BR&&BR.st!=='box',sl=PG.sd[1];sl.position.z+=((op?1.3:0)-sl.position.z)*Math.min(1,dt*4)} // se corre la separación del cajón 2 al 1 (la puerta del cajón 1 ya está abierta hacia adentro)
+  
   if(!G.jumped){
-    if(BR.st==='exit'){BR.v=Math.min(10,BR.v+7*dt);const wp=BR.wp[BR.wi],dx=wp[0]-BR.x,dz=wp[1]-BR.z;if(Math.hypot(dx,dz)<1.2)BR.wi++;
+    if(BR.st==='exit'){BR.v=Math.min(BR.wi<2?4.5:10,BR.v+7*dt);const wp=BR.wp[BR.wi],dx=wp[0]-BR.x,dz=wp[1]-BR.z;if(Math.hypot(dx,dz)<1.2)BR.wi++;
       BR.w=clamp(wrapA(Math.atan2(-dx,-dz)-BR.h)*6,-5,5);BR.h+=BR.w*dt;const f=fwd(BR.h);BR.vf=BR.v;BR.vx=f.x*BR.v;BR.vz=f.z*BR.v;BR.x+=BR.vx*dt;BR.z+=BR.vz*dt;
       if(BR.wi>=BR.wp.length){BR.st='circ';BR.th=Math.atan2(BR.x,BR.z+80);G.th0=BR.th}}
     else if(BR.st==='circ'){BR.v=Math.min(10,BR.v+4*dt);circMare(BR,dt,BR.v)}
     else{BR.vf=0;BR.w=0}
-    animate(BR,dt);poseRig(BR);updArre(BR.st==='circ'?BR.th:JA-.05,BR.st==='circ'?BR.v:0,dt);
+    animate(BR,dt);poseRig(BR);updArre(BR.st==='circ'?BR.th:JC[2]-.05,BR.st==='circ'?BR.v:0,dt);
     for(const B of[BR,...arre])collideAnimals(P,B,1,1e6);collideWalls(P);decompose(P);
     G.prog=BR.st==='circ'?(BR.th-G.th0)/TAU:0;if(G.prog>=2&&!G.done){G.done=true;G.score=0;msg('Se acabaron las dos vueltas','Sin paso no hay puntos');setTimeout(()=>{if(mode==='paso')showEnd(23,[['Paso','no brincó · 0']])},2500)}
     if(fr%15===0)renderPanel();const ok=pasoInfo().ok,h=$('hint');h.textContent=BR.st==='box'?'Shift · abrir el cajón':'¡Brinca! · Espacio';h.classList.toggle('on',!G.done&&(ok||BR.st==='box'))}
@@ -3876,11 +3896,13 @@ function venue(v){VENUE=v;const r=v==='rancho',e=v==='estatal';try{if(!RANCH.san
 function buildEst(){if(EST.g)return;const g=new THREE.Group();g.visible=false;S.add(g);EST.g=g;const conc=SM(0xb8b2a6,{map:concT2,roughness:.9}),seat=SM(0x2a5a9a,{roughness:.7}),iron=SM(0x5a5e64,{metalness:.6,roughness:.4});
   const mk=(geo,mat,p,r)=>{const o=new THREE.Mesh(geo,mat);o.position.set(p[0],p[1],p[2]);if(r)o.rotation.y=r;o.castShadow=o.receiveShadow=true;g.add(o);return o};const spots=[];
   // gradas de concreto a lo largo de la manga (lado izquierdo) y en el fondo del ruedo
-  for(let i=0;i<6;i++){const x=-10.8-i*1.1,y=.35+i*.55;mk(Bx(1.1,y*2,60),conc,[x,y,-31]);mk(Bx(.5,.12,60),seat,[x-.25,y*2+.06,-31]);for(let z=-60;z<-2;z+=.75)if(Math.random()<.55)spots.push([x-.2,y*2+.06,z,Math.PI/2])}
-  for(let z=-60.5;z<-1;z+=1.5)mk(Bx(.05,1,.05),iron,[-17.4,6.9,z]);mk(Bx(.06,.06,60),iron,[-17.4,7.4,-31]);
-  {const A0=Math.PI*.5,A1f=r=>Math.PI*2-Math.acos(19.5/r);for(let i=0;i<6;i++){const r=23.6+i*1.1,A1=A1f(r),y=.35+i*.55,n=Math.round(r*(A1-A0)/1.6);for(let k=0;k<n;k++){const a=A0+(k+.5)/n*(A1-A0),L=r*(A1-A0)/n+.06,x=Math.sin(a)*r,z=-80+Math.cos(a)*r;
+  // cada escalón de la manga llega justo hasta donde lo cruza el mismo escalón del ruedo (y se encima un poco para que no quede hueco): así las dos gradas quedan unidas
+  const zJ=(r,x)=>-80+Math.sqrt(r*r-x*x);
+  for(let i=0;i<6;i++){const x=-10.8-i*1.1,y=.35+i*.55,r=23.6+i*1.1,z0=zJ(r,-x)-.9,L=-1-z0,zc=(z0-1)/2;mk(Bx(1.1,y*2,L),conc,[x,y,zc]);mk(Bx(.5,.12,L-.3),seat,[x-.25,y*2+.06,zc+.15]);for(let z=z0+1;z<-2;z+=.75)if(Math.random()<.55)spots.push([x-.2,y*2+.06,z,Math.PI/2])}
+  {const rT=23.6+5*1.1+.6,z0=zJ(rT,17.4);for(let z=z0;z<-1;z+=1.5)mk(Bx(.05,1,.05),iron,[-17.4,6.9,z]);mk(Bx(.06,.06,-1-z0),iron,[-17.4,7.4,(z0-1)/2])}
+  {const A0=Math.PI*.5,A1f=r=>Math.PI*2+Math.asin(-(10.8+(r-23.6))/r);for(let i=0;i<6;i++){const r=23.6+i*1.1,A1=A1f(r),y=.35+i*.55,n=Math.round(r*(A1-A0)/1.6);for(let k=0;k<n;k++){const a=A0+(k+.5)/n*(A1-A0),L=r*(A1-A0)/n+.06,x=Math.sin(a)*r,z=-80+Math.cos(a)*r;
       mk(Bx(L,y*2,1.1),conc,[x,y,z],a);mk(Bx(L,.12,.5),seat,[Math.sin(a)*(r+.25),y*2+.06,-80+Math.cos(a)*(r+.25)],a);for(let q=0;q<2;q++)if(Math.random()<.55){const aa=a+(q-.5)*(A1-A0)/n*.5;spots.push([Math.sin(aa)*(r+.2),y*2+.06,-80+Math.cos(aa)*(r+.2),a+Math.PI])}}}
-    const rT=23.6+5*1.1+.6,A1=A1f(rT);for(let k=0;k<72;k++){const a=A0+(k+.5)/72*(A1-A0),L=rT*(A1-A0)/72+.05;mk(Bx(L,.06,.06),iron,[Math.sin(a)*rT,7.4,-80+Math.cos(a)*rT],a);if(k%3===0)mk(Bx(.05,1,.05),iron,[Math.sin(a)*rT,6.9,-80+Math.cos(a)*rT],a)}}
+    const rT=23.6+5*1.1+.6,A1=Math.PI*2+Math.asin(-17.4/rT);for(let k=0;k<72;k++){const a=A0+(k+.5)/72*(A1-A0),L=rT*(A1-A0)/72+.05;mk(Bx(L,.06,.06),iron,[Math.sin(a)*rT,7.4,-80+Math.cos(a)*rT],a);if(k%3===0)mk(Bx(.05,1,.05),iron,[Math.sin(a)*rT,6.9,-80+Math.cos(a)*rT],a)}}
   // público (menos que en el lienzo principal)
   const N=spots.length,bB=new THREE.InstancedMesh(Cy(.2,.22,.62,7),new THREE.MeshLambertMaterial(),N),bH=new THREE.InstancedMesh(Sp(.12,8,6),new THREE.MeshLambertMaterial({map:skinT}),N),bT=new THREE.InstancedMesh(hatG,new THREE.MeshLambertMaterial({side:THREE.DoubleSide,map:feltT}),N),dm=new THREE.Object3D(),col=new THREE.Color();
   spots.forEach((p,i)=>{dm.position.set(p[0],p[1]+.31,p[2]);dm.rotation.set(0,p[3],0);dm.updateMatrix();bB.setMatrixAt(i,dm.matrix);dm.position.y=p[1]+.75;dm.updateMatrix();bH.setMatrixAt(i,dm.matrix);dm.position.y=p[1]+.8;dm.updateMatrix();bT.setMatrixAt(i,dm.matrix);
