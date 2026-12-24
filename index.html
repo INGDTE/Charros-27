@@ -2539,14 +2539,15 @@ function musStep(S,i,t){if(S.modern){const e=60/S.bpm/S.div;musStepModern(S,i,t,
 function idb(){return new Promise((ok,no)=>{try{const r=indexedDB.open('lienzoCharroAudio',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}})}
 // canciones de la banda: la de siempre (sintetizada) o una grabación que venga junto al juego (archivo .mp3 en la misma carpeta que index.html)
 const BSONGS=[{k:'banda',n:'Canción de la banda'},
-  {k:'gitanilla',n:'La Gitanilla',f:['la-gitanilla.mp3','La_Gitanilla.mp3','La-Gitanilla.mp3','banda.mp3'],idb:'banda'},
-  {k:'rey',n:'El Rey de la Parranda',f:['el-rey-de-la-parranda.mp3','El_Rey_de_la_Parranda.mp3']},
-  {k:'milagro',n:'El Milagro de Tus Ojos',f:['el-milagro-de-tus-ojos.mp3','El_Milagro_de_Tus_Ojos.mp3']},
-  {k:'primaveras',n:'Un Millón de Primaveras',f:['un-millon-de-primaveras.mp3']}];
+  {k:'gitanilla',n:'La Gitanilla',f:['la-gitanilla.mp3','La Gitanilla.mp3','La_Gitanilla.mp3','La-Gitanilla.mp3','banda.mp3'],idb:'banda'},
+  {k:'rey',n:'El Rey de la Parranda',f:['el-rey-de-la-parranda.mp3','El Rey de la Parranda.mp3','El_Rey_de_la_Parranda.mp3']},
+  {k:'milagro',n:'El Milagro de Tus Ojos',f:['el-milagro-de-tus-ojos.mp3','El Milagro de Tus Ojos.mp3','El_Milagro_de_Tus_Ojos.mp3']},
+  {k:'primaveras',n:'Un Millón de Primaveras',f:['un-millon-de-primaveras.mp3','Vicente Fernández - Un Millón de Primaveras (Letra Oficial).mp3','Un Millón de Primaveras.mp3','Vicente_Fernández_-_Un_Millón_de_Primaveras_Letra_Oficial.mp3']}];
+BSONGS.forEach(S=>{if(S.f)S.f=[...new Set(S.f.flatMap(n=>[n,n.normalize('NFD'),n.normalize('NFC')]))]}); // nombres con acento guardados de las dos formas (Mac/iPhone)
 MUS.bsong=(()=>{try{const k=localStorage.getItem('lienzoBandSong');return BSONGS.some(x=>x.k===k)?k:'gitanilla'}catch(e){return 'gitanilla'}})();MUS.bbuf={};MUS.bst={};
 function bandApply(){for(const k in MUS.bbuf)if(k!==MUS.bsong){delete MUS.bbuf[k];if(MUS.bst[k]==='ok')MUS.bst[k]='avail'}MUS.recB=MUS.bsong==='banda'?null:(MUS.bbuf[MUS.bsong]||null);if(MUS.cur==='banda'){MUS.cur=null;musPlay('banda')}}
 function songLoad(k,force){const S=BSONGS.find(x=>x.k===k);if(!S||!S.f||!AC)return;if(MUS.bst[k]==='ok'||MUS.bst[k]==='loading')return;if(MUS.bst[k]==='no'&&!force)return;if(MUS.bst[k]==='check')MUS.bst[k]=undefined;MUS.bst[k]='loading'; // si no estaba, se vuelve a buscar cada vez que la eliges
-  const tryN=i=>i>=S.f.length?Promise.resolve(null):fetch(S.f[i],{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(b=>b&&b.byteLength>10000?b:tryN(i+1));
+  const tryN=i=>i>=S.f.length?Promise.resolve(null):fetch(encodeURI(S.f[i]),{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(b=>b&&b.byteLength>10000?b:tryN(i+1));
   tryN(0).then(b=>b||idb().then(db=>new Promise(ok=>{const q=db.transaction('a').objectStore('a').get(S.idb||'song-'+S.k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})).catch(()=>null))
     .then(b=>b&&recFromBytes(b)).then(buf=>{if(buf){MUS.bbuf[k]=buf;MUS.bst[k]='ok';if(MUS.bsong===k)bandApply()}else{MUS.bst[k]='no';songMissMsg(k)}songUI()}).catch(()=>{MUS.bst[k]='no';songMissMsg(k);songUI()})}
 function bandLoad(){if(!AC)return;songLoad(MUS.bsong)}
@@ -2555,7 +2556,7 @@ function songUI(){const box=$('sglist');if(!box)return;box.textContent='';
   const S=BSONGS.find(x=>x.k===MUS.bsong);$('sgnote').textContent=S&&S.f&&MUS.bst[S.k]==='no'?'No encuentro '+S.f[0]+' junto al juego. Súbelo a tu repositorio de GitHub (al lado de index.html) y vuelve a elegirla.':''}
 // sólo revisa si cada canción está (sin cargarla toda, para no gastar memoria); se carga cuando la eliges
 function songCheck(k){const S=BSONGS.find(x=>x.k===k);if(!S||!S.f||MUS.bst[k])return;MUS.bst[k]='check';
-  const tryN=i=>i>=S.f.length?Promise.resolve(false):fetch(S.f[i],{method:'HEAD',cache:'no-store'}).then(r=>r.ok||tryN(i+1)).catch(()=>tryN(i+1));
+  const tryN=i=>i>=S.f.length?Promise.resolve(false):fetch(encodeURI(S.f[i]),{method:'HEAD',cache:'no-store'}).then(r=>r.ok||tryN(i+1)).catch(()=>tryN(i+1));
   tryN(0).then(ok=>ok||idb().then(db=>new Promise(res=>{const q=db.transaction('a').objectStore('a').count(S.idb||'song-'+S.k);q.onsuccess=()=>res(q.result>0);q.onerror=()=>res(false)})).catch(()=>false))
     .then(ok=>{if(MUS.bst[k]==='check')MUS.bst[k]=ok?'avail':'no';songUI()})}
 function songOpen(){initAudio();try{musInit()}catch(e){}BSONGS.forEach(x=>songCheck(x.k));bandLoad();songUI();$('songq').hidden=false}
