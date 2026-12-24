@@ -2545,7 +2545,7 @@ const BSONGS=[{k:'banda',n:'Canción de la banda'},
   {k:'primaveras',n:'Un Millón de Primaveras',f:['un-millon-de-primaveras.mp3']}];
 MUS.bsong=(()=>{try{const k=localStorage.getItem('lienzoBandSong');return BSONGS.some(x=>x.k===k)?k:'gitanilla'}catch(e){return 'gitanilla'}})();MUS.bbuf={};MUS.bst={};
 function bandApply(){MUS.recB=MUS.bsong==='banda'?null:(MUS.bbuf[MUS.bsong]||null);if(MUS.cur==='banda'){MUS.cur=null;musPlay('banda')}}
-function songLoad(k){const S=BSONGS.find(x=>x.k===k);if(!S||!S.f||MUS.bst[k]||!AC)return;MUS.bst[k]='loading';
+function songLoad(k,force){const S=BSONGS.find(x=>x.k===k);if(!S||!S.f||!AC)return;if(MUS.bst[k]==='ok'||MUS.bst[k]==='loading')return;if(MUS.bst[k]==='no'&&!force)return;MUS.bst[k]='loading'; // si no estaba, se vuelve a buscar cada vez que la eliges
   const tryN=i=>i>=S.f.length?Promise.resolve(null):fetch(S.f[i],{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(b=>b&&b.byteLength>10000?b:tryN(i+1));
   tryN(0).then(b=>b||(S.idb?idb().then(db=>new Promise(ok=>{const q=db.transaction('a').objectStore('a').get(S.idb);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})).catch(()=>null):null))
     .then(b=>b&&recFromBytes(b)).then(buf=>{if(buf){MUS.bbuf[k]=buf;MUS.bst[k]='ok';if(MUS.bsong===k)bandApply()}else MUS.bst[k]='no';songUI()}).catch(()=>{MUS.bst[k]='no';songUI()})}
@@ -2554,7 +2554,7 @@ function songUI(){const box=$('sglist');if(!box)return;box.textContent='';
   for(const S of BSONGS){const b=document.createElement('button');b.className='big';b.type='button';b.textContent=S.n+(MUS.bsong===S.k?' ✓':'')+(MUS.bst[S.k]==='loading'?' …':'');b.onclick=()=>songPick(S.k);box.appendChild(b)}
   const S=BSONGS.find(x=>x.k===MUS.bsong);$('sgnote').textContent=S&&S.f&&MUS.bst[S.k]==='no'?S.n+' no viene con esta versión del juego: suena en tu página de GitHub ('+S.f[0]+' junto al index.html).':''}
 function songOpen(){initAudio();try{musInit()}catch(e){}bandLoad();songUI();$('songq').hidden=false}
-function songPick(k){MUS.bsong=k;try{localStorage.setItem('lienzoBandSong',k)}catch(e){}const S=BSONGS.find(x=>x.k===k);songLoad(k);bandApply();songUI();msg('Canciones','La banda tocará: '+S.n)}
+function songPick(k){MUS.bsong=k;try{localStorage.setItem('lienzoBandSong',k)}catch(e){}const S=BSONGS.find(x=>x.k===k);songLoad(k,true);bandApply();songUI();msg('Canciones','La banda tocará: '+S.n)}
 function recSet(buf){MUS.rec=buf;try{optUI()}catch(e){}if(MUS.cur==='marcha'&&!MUS.src){MUS.cur=null;musPlay('marcha')}}
 function recFromBytes(b){return new Promise((ok,no)=>AC.decodeAudioData(b.slice(0),ok,no))}
 function recLoad(){if(MUS.recTry)return;MUS.recTry=true;
