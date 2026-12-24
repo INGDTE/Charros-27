@@ -1716,9 +1716,10 @@ function updPiales(dt){const A=G.m;
 // manganas a pie y a caballo: tres arreadores llevan a la yegua alrededor del ruedo
 // lugar del manganeador: las de contra se tiran enfrente de la manga (al fondo del ruedo), las de máscara del lado de siempre; siempre de frente a la barda
 const mPos=d=>d<0?[0,-94,0]:[-14,-80,Math.PI/2];
+const MANG_V=16.2; // velocidad de la yegua en las manganas (1.5 veces la de antes)
 function startMang(pieMode){G.tiro=1;G.lap=0;G.res=[];G.busy=false;G.wait=true;const A=mares[0];G.m=A;resetA(A,0,0);const d0=mangDir(1);
   // la yegua espera en el cajón 2; con Shift sale y los arreadores la empiezan a arrear; la mangana se tira en su segunda vuelta
-  Object.assign(A,{st:'box',dir:d0,turnT:0,th:JA,roll:0,v:0,afterUp:null,x:20.75*Math.sin(JA),z:-80+20.75*Math.cos(JA),h:JA-d0*Math.PI/2,wi:0,
+  Object.assign(A,{st:'box',dir:d0,turnT:0,th:JA,roll:0,v:0,afterUp:null,ext:.8,x:20.75*Math.sin(JA),z:-80+20.75*Math.cos(JA),h:JA-d0*Math.PI/2,wi:0,
     wp:[[18.6*Math.sin(JA),-80+18.6*Math.cos(JA)],[17.2*Math.sin(JA+d0*.42),-80+17.2*Math.cos(JA+d0*.42)]]});G.ard=d0;jcaj[1].door.rotation.y=0;
   rigVis(A.rig,true);arreVis(true);G.arth=JA+d0*.35;
   const q=mPos(d0);if(pieMode){pie.root.visible=true;Object.assign(F,{x:q[0],z:q[1],h:q[2],vf:0,w:0})}else{resetA(P,q[0],q[1]);P.h=q[2]}
@@ -1823,7 +1824,7 @@ function updMang(dt){updMangPull(dt);const A=G.m;if(G.reface>0&&!G.mc){ // camin
       else{const ok=turnTo(q[2],.06);if(ok){['w','s','a','d'].forEach(k=>vk(k,false));G.reface=0}}if(G.reface<=0){keys.w=keys.a=keys.d=keys.s=false}else G.reface=Math.max(G.reface,.05)}}G.ard=(G.ard===undefined?1:G.ard);G.ard+=clamp((A.dir||1)-G.ard,-dt*1.4,dt*1.4);
   jcaj[1].door.rotation.y+=((A.st==='exit'||(A.st==='circ'&&G.mlap0<.6)?-Math.PI/2:0)-jcaj[1].door.rotation.y)*Math.min(1,dt*4);
   if(A.st==='box'){A.vf=0;A.w=0;A.vx=A.vz=0;updArre(JA+(A.dir||1)*.35,0,dt,G.ard);G.arth=JA+(A.dir||1)*.35;const h=$('hint');h.textContent='Shift · abrir el cajón';h.classList.add('on');return}
-  if(A.st==='exit'){A.v=Math.min(10.8,A.v+7*dt);const wp=A.wp[A.wi],dx=wp[0]-A.x,dz=wp[1]-A.z;if(Math.hypot(dx,dz)<1.2)A.wi++;
+  if(A.st==='exit'){A.v=Math.min(MANG_V,A.v+9*dt);const wp=A.wp[A.wi],dx=wp[0]-A.x,dz=wp[1]-A.z;if(Math.hypot(dx,dz)<1.2)A.wi++;
     A.w=clamp(wrapA(Math.atan2(-dx,-dz)-A.h)*6,-5,5);A.h+=A.w*dt;const f=fwd(A.h);A.vf=A.v;A.vx=f.x*A.v;A.vz=f.z*A.v;A.x+=A.vx*dt;A.z+=A.vz*dt;
     G.arth+=((A.dir||1)*.2)*dt;updArre(G.arth,A.v*.6,dt,G.ard);
     if(A.wi>=A.wp.length){A.st='circ';A.th=Math.atan2(A.x,A.z+80);G.arth=A.th;G.lap=0;G.mlap0=0;G.wait=false;G.busy=false;msg('¡Ya la arrean!','Primera vuelta · florea y tírale en la segunda')}return}
@@ -1831,7 +1832,8 @@ function updMang(dt){updMangPull(dt);const A=G.m;if(G.reface>0&&!G.mc){ // camin
   if(keys.sp&&LZ.st==='idle'&&!(G.reface>0)&&!G.busy&&!G.wait&&!G.mc&&A.st==='circ'&&!(TM&&TM.bot))lzStart(); // si ya tenías Espacio apretado, empieza a florear en cuanto llegas
   const mHold=A.st==='circ'&&G.reface>0;if(mHold){A.vf=0;A.w=0;A.vx=A.vz=0;G.lap=0;G.mwait=true}else if(A.st==='circ'&&G.mwait){G.mwait=false;A.turnT=1.4;msg('¡Ahí va la yegua!','Primera vuelta · la mangana va en la segunda')}
   if(A.st==='circ'&&!mHold)G.mlap0=(G.mlap0||0)+A.v/17.2*dt;
-  if(A.st==='circ'&&!mHold){circMare(A,dt,A.v);G.arth=A.th;if(!G.busy&&!G.mc&&LZ.st!=='caught'&&LZ.st!=='fly'&&LZ.st!=='open'){G.lap=(G.lap||0)+A.v/17.2*dt;if(G.lap>=2*TAU){tiroRes(0,'dio 2 vueltas');msg('¡Dos vueltas!','La yegua dio 2 vueltas sin mangana · cero');lzReset()}}}else if(!mHold)G.arth+=(A.dir||1)*3/17.2*dt;
+  if(A.st==='circ'&&!mHold){A.v+=(MANG_V-A.v)*Math.min(1,dt*1.6); // acelera hasta su galope (antes se quedaba al trote)
+    circMare(A,dt,A.v);G.arth=A.th;if(!G.busy&&!G.mc&&LZ.st!=='caught'&&LZ.st!=='fly'&&LZ.st!=='open'){G.lap=(G.lap||0)+A.v/17.2*dt;if(G.lap>=2*TAU){tiroRes(0,'dio 2 vueltas');msg('¡Dos vueltas!','La yegua dio 2 vueltas sin mangana · cero');lzReset()}}}else if(!mHold)G.arth+=(A.dir||1)*3/17.2*dt;
   updArre(G.arth,mHold?0:A.st==='circ'?A.v:3,dt,G.ard);
   if(mode==='mcab'){for(const B of[A,...arre])collideAnimals(P,B,1,1e6);collideWalls(P);decompose(P)}
   if(G.relT>0){G.relT-=dt;if(G.relT<=0)lzReset()}
