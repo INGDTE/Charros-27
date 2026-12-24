@@ -2577,7 +2577,7 @@ const LATM=/\b(jorge|gerardo|liberto|cecilio|luciano|yago|juan|diego|carlos|ra[u
   NOV=/eddy|reed|rocko|grandpa|grandma|flo\b|sandy|shelley|bad news|good news|bells|bubbles|jester|organ|trinoids|whisper|zarvox|albert|bahh|boing|cellos|wobble|superstar|ralph|fred|junior|kathy/i,
   NATV=/natural|neural|online|premium|enhanced|mejorad|siri|wavenet|studio/i;
 const MALE2=/eddy|reed|rocko|grandpa|jorge|pablo|[aá]lvaro|enrique|male|hombre/i;
-function voiceScore(x){const l=x.lang.replace('_','-');if(!/^es/i.test(l))return-999;return(LATM.test(x.name)&&!/-ES/i.test(l)?160:MALE2.test(x.name)?60:FEM.test(x.name)?-120:0)+(NOV.test(x.name)&&!MALE2.test(x.name)?-200:0)+(NATV.test(x.name)?120:0)+(/-MX/i.test(l)?40:/-(US|419|AR|CO|CL|PE|VE|EC|UY|BO|PY|CR|GT|HN|NI|PA|PR|DO|SV|CU)/i.test(l)?25:/-ES/i.test(l)?-70:0)}
+function voiceScore(x){const l=x.lang.replace('_','-');if(!/^es/i.test(l))return-999;return(/\beddy\b/i.test(x.name)?600:0)+(LATM.test(x.name)&&!/-ES/i.test(l)?160:MALE2.test(x.name)?60:FEM.test(x.name)?-120:0)+(NOV.test(x.name)&&!MALE2.test(x.name)?-200:0)+(NATV.test(x.name)?120:0)+(/-MX/i.test(l)?40:/-(US|419|AR|CO|CL|PE|VE|EC|UY|BO|PY|CR|GT|HN|NI|PA|PR|DO|SV|CU)/i.test(l)?25:/-ES/i.test(l)?-70:0)}
 function esVoices(){return window.speechSynthesis?speechSynthesis.getVoices().filter(x=>/^es/i.test(x.lang)).sort((a,b)=>voiceScore(b)-voiceScore(a)):[]}
 function pickVoice(){const v=esVoices();let best=null;
   best=best||v[0]||null;NV_MALE=!!(best&&(MALE.test(best.name)||MALE2.test(best.name))&&!FEM.test(best.name));NV_NAT=!!(best&&NATV.test(best.name));return best}
@@ -2604,7 +2604,7 @@ function nclipPlay(text,prio){const k=NCLIP[text],buf=k&&NCB[k];if(!buf||!AC)ret
   if(NCsrc&&now-narrT<NCsrc.dur*1000){if(prio<2)return true;try{NCsrc.s.stop()}catch(e){}}try{speechSynthesis.cancel()}catch(e){}
   const src=AC.createBufferSource(),g=AC.createGain();src.buffer=buf;g.gain.value=1.15;src.connect(g);g.connect(master);src.start();NCsrc={s:src,dur:buf.duration};narrT=now;
   if(/[¡!]/.test(text)&&prio>=2&&typeof cheer==='function'&&mode!=='menu'&&Math.random()<.4)try{cheer()}catch(e){}return true}
-function narr(text,prio){if(RANCH.on&&!RANCH.talk)return;if(!MUS.narr||!text)return;try{initAudio();nclipLoad()}catch(e){}if(nclipPlay(text,prio||1))return;if(!window.speechSynthesis)return;if(!NV)NV=pickVoice();/* habla en todos los dispositivos: si no hay voz de hombre usa cualquier voz en español (o la del sistema) */prio=prio||1;const now=performance.now();
+function narr(text,prio){if(RANCH.on&&!RANCH.talk)return;if(!MUS.narr||!text)return;try{initAudio();nclipLoad()}catch(e){}if(nclipPlay(text,prio||1))return;if(!window.speechSynthesis)return;if(!NV||!NV_MALE||!/eddy/i.test(NV.name))NV=pickVoice();/* habla en todos los dispositivos: si no hay voz de hombre usa cualquier voz en español (o la del sistema) */prio=prio||1;const now=performance.now();
   if(speechSynthesis.speaking||speechSynthesis.pending){if(prio<2&&now-narrT<6000)return;speechSynthesis.cancel()}
   narrT=now;NV=NV||pickVoice();const base=NV_MALE?(NV_NAT?1:.92):.62,var_=NV_NAT?.35:1;
   text=text.replace(/(\d+) puntos/g,'$1 puntos').replace(/\s*·\s*/g,', ').replace(/^¡Charros 27!/,'¡Charros veintisiete!');
