@@ -80,7 +80,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div id="onj" hidden><p class="sub">Escribe el código que te pasó tu rival</p><input id="onin" class="oncode" maxlength="5" autocomplete="off" spellcheck="false" placeholder="ABC12"><br><button class="big" id="onjoin" type="button">Entrar</button></div>
   <p class="sub" id="ons" role="status"></p><button class="sm" id="onx" type="button">Cerrar</button></div></div>
 <div id="songq" class="ov" hidden style="background:rgba(30,10,5,.6);z-index:61"><div class="card" style="max-width:520px"><h1 style="font-size:40px">Canciones</h1><p class="sub">¿Qué toca la banda en el lienzo?</p>
-  <button class="big" id="sgband" type="button">Canción de la banda</button><button class="big" id="sggit" type="button">La Gitanilla</button><p class="sub" id="sgnote"></p><button class="sm" id="sgx" type="button">Cerrar</button></div></div>
+  <div id="sglist"></div><p class="sub" id="sgnote"></p><button class="sm" id="sgx" type="button">Cerrar</button></div></div>
 <div id="pmode" class="ov" hidden style="background:rgba(30,10,5,.6);z-index:60"><div class="card" style="max-width:600px"><h1 id="pmh" style="font-size:42px">Charro completo</h1>
   <div id="pm1"><p class="sub">¿Cómo quieres jugar?</p><button class="big" id="pmsolo" type="button">Solitario</button><button class="big" id="pmon" type="button">Online</button><button class="big" id="pmoff" type="button">Offline</button>
   <p class="sub pmd" id="pmdx"></p><p class="sub pmd" id="pmd0"><b>Solitario:</b> tú contra la computadora · <b>Online:</b> con amigos en sus propios dispositivos · <b>Offline:</b> se turnan en este mismo dispositivo</p></div>
@@ -185,7 +185,7 @@ kbd{font:700 12px Barlow,sans-serif;background:var(--ink);color:var(--cuero);bor
 #rt b{color:var(--oro)}
 #load{font-size:14px;opacity:.75;margin-top:10px}
 </style>
-<div id="menu" class="ov"><div id="topbtns"><button id="bname" class="tb" type="button">Tu nombre</button><button id="bmus" class="tb" type="button" style="display:none">Música: sí</button><button id="bfx" class="tb" type="button" style="display:none">Efectos: sí</button><button id="bnarr" class="tb" type="button" style="display:none">Locutor: sí</button><button id="bband" class="tb" type="button">Canciones</button><span id="vozinfo" class="vozinfo"></span><button id="blang" class="tb" type="button" style="display:none">Idioma: Español</button><button id="bguide" type="button">Guía</button></div><div class="card">
+<div id="menu" class="ov"><div id="topbtns"><button id="bname" class="tb" type="button">Tu nombre</button><button id="bmus" class="tb" type="button" style="display:none">Música: sí</button><button id="bfx" class="tb" type="button" style="display:none">Efectos: sí</button><button id="bnarr" class="tb" type="button" style="display:none">Locutor: sí</button><button id="bband" class="tb" type="button">Canciones</button><span id="vozinfo" class="vozinfo" style="display:none"></span><button id="blang" class="tb" type="button" style="display:none">Idioma: Español</button><button id="bguide" type="button">Guía</button></div><div class="card">
   <h1>Charros 27</h1>
   <p class="sub">Monta tu caballo alazán, galopa por el lienzo y demuestra tus suertes frente a la tribuna. ¡Charros 27!</p>
   <div class="eco"><div class="purse">Dinero <b id="mmoney">$0</b></div><button class="big neu" id="bshop" type="button">Tienda de caballos</button><button class="big neu" id="btraje" type="button">Tienda de trajes</button><button class="big neu" id="bsomb" type="button">Tienda de sombreros</button><button class="big neu" id="bplay" type="button">Charrear</button><button class="big neu" id="bstable" type="button">Modo carrera</button></div>
@@ -1616,19 +1616,21 @@ function updLazo(dt){LOOP.m.visible=false;SPK.m.visible=false;if(LZ.st!=='swing'
       const pieM=mode==='mpie',fi=Math.floor(LZ.sw/FD),k=fi%5,u=(LZ.sw%FD)/FD,o=pieM?F:P,f=fwd(o.h),r=right(o.h);
       LZ.fig=(pieM?FIG_P:FIG_C)[k];
       let q=figQ(pieM,k,u);if(u>.8){const w=sstep((u-.8)/.2),q2=figQ(pieM,(k+1)%5,0);for(const key of['cf','cr','cy','R','nf','nr','ny'])q[key]=lerp(q[key],q2[key],w)}
-      LZ.hs=q.hs;R=q.R;
+      LZ.hs=q.hs;R=q.R*(.42+.58*sstep(Math.min(1,LZ.sw/1.1))); // al empezar la lazada es chica y se va abriendo conforme se le da soga
       const by=pieM?pie.root.position.y*.35:0,c=_fc.set(o.x+f.x*q.cf+r.x*q.cr,q.cy+by,o.z+f.z*q.cf+r.z*q.cr);
       // base de la lazada
       _fn.set(f.x*q.nf+r.x*q.nr,q.ny,f.z*q.nf+r.z*q.nr).normalize();
       if(Math.abs(_fn.y)>.9)_fu.set(f.x,0,f.z);else _fu.set(0,1,0);_fu.crossVectors(_fn,_fu).normalize();_fv.crossVectors(_fn,_fu).normalize();
       const th=LZ.sw*10.5,N=LOOP.n,sag=.07*R*(1-Math.abs(_fn.y)*.5);
-      for(let i=0;i<=N;i++){const ph2=th+i/N*TAU,rr=R*(1+.045*Math.sin(3*ph2-LZ.sw*5)+.03*Math.sin(5*ph2+LZ.sw*3)),cs=Math.cos(ph2)*rr,sn=Math.sin(ph2)*rr,
-        wob=.06*R*Math.sin(2*ph2+LZ.sw*4);
+      for(let i=0;i<=N;i++){const ph2=th+i/N*TAU,rr=R*(1+.07*Math.cos(ph2-th)+.035*Math.sin(3*ph2-LZ.sw*5)+.02*Math.sin(5*ph2+LZ.sw*3)),cs=Math.cos(ph2)*rr,sn=Math.sin(ph2)*rr,
+        wob=.05*R*Math.sin(2*ph2+LZ.sw*4)-.04*R*Math.cos(ph2-th);
         LOOP.P[i].set(c.x+_fu.x*cs+_fv.x*sn+_fn.x*wob,c.y+_fu.y*cs+_fv.y*sn+_fn.y*wob-sag*(1-Math.cos(ph2-th)),c.z+_fu.z*cs+_fv.z*sn+_fn.z*wob)}
       LOOP.P[N].copy(LOOP.P[0]);LOOP.up(true);LOOP.m.visible=true;lazo.visible=false;
       const hk=LOOP.P[0];honda.visible=true;honda.position.copy(hk);
       // brazo: la mano va hacia el centro de la lazada y hace un círculo pequeño de muñeca
-      _fg.copy(c).lerp(hk,.18);
+      {const flat=Math.abs(_fn.y)>.8,ctr=Math.hypot(q.cf,q.cr)<.5;
+        if(flat&&ctr){_fg.copy(c);_fg.y+=pieM?1.05:.7;_fg.addScaledVector(_fu,Math.cos(th)*.09).addScaledVector(_fv,Math.sin(th)*.09)} // crinolina: mano arriba del centro, la muñeca gira
+        else{_fg.copy(c).lerp(hk,.16);_fg.addScaledVector(_fu,Math.cos(th)*.05).addScaledVector(_fv,Math.sin(th)*.05)}}
       if(pieM){const act=pie.arms[q.hs<0?0:1],oth=pie.arms[q.hs<0?1:0];armAim(act.sh,_fg,.56);act.el.rotation.set(-.25,0,0);
         oth.sh.rotation.set(-.25+Math.sin(th*.5)*.08,0,(q.hs<0?-1:1)*.35);oth.el.rotation.set(-.5,0,0);
         // cabeza sigue la lazada, cuerpo acompaña
@@ -1641,7 +1643,7 @@ function updLazo(dt){LOOP.m.visible=false;SPK.m.visible=false;if(LZ.st!=='swing'
       if(((LZ.sw*10.5/TAU)|0)!==LZ.whr){LZ.whr=(LZ.sw*10.5/TAU)|0;noise(.05,900+R*300,2,.025,.01)}
       // reata entre la mano y la honda: curva que se atrasa con el giro
       const h=lzHand();_fd.set(-Math.sin(th),Math.cos(th),0);_fm.copy(h).add(hk).multiplyScalar(.5);
-      _fm.addScaledVector(_fu,Math.sin(th)*.22*R).addScaledVector(_fv,-Math.cos(th)*.22*R).y-=.05;
+      _fm.addScaledVector(_fu,Math.sin(th)*.1*R).addScaledVector(_fv,-Math.cos(th)*.1*R).y-=.03;
       for(let i=0;i<=SPK.n;i++){const t=i/SPK.n,a1=(1-t)*(1-t),b1=2*t*(1-t),c1=t*t;SPK.P[i].set(h.x*a1+_fm.x*b1+hk.x*c1,h.y*a1+_fm.y*b1+hk.y*c1,h.z*a1+_fm.z*b1+hk.z*c1)}
       SPK.up(false);SPK.m.visible=true;reata.visible=false;return}
     if(mode==='mcab')P.rig.arm.rotation.set(-1.9+Math.sin(ph)*.3,0,-.3+Math.cos(ph)*.25);
@@ -2535,21 +2537,24 @@ function musStep(S,i,t){if(S.modern){const e=60/S.bpm/S.div;musStepModern(S,i,t,
   if(bar%8===7&&st>=spb/2){musDrum('tar',t,.22);musDrum('tar',t+e/2,.17)}}
 // grabación real (dominio público) de la Marcha de Zacatecas, si viene junto al juego
 function idb(){return new Promise((ok,no)=>{try{const r=indexedDB.open('lienzoCharroAudio',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}})}
-// canción de la banda: "La Gitanilla" si viene junto al juego (la-gitanilla.mp3) o la que elijas una vez en el menú (se guarda en este navegador)
-MUS.bsong=(()=>{try{return localStorage.getItem('lienzoBandSong')||'gitanilla'}catch(e){return 'gitanilla'}})();
-function bandApply(){MUS.recB=MUS.bsong==='gitanilla'?(MUS.gitB||null):null;if(MUS.cur==='banda'){MUS.cur=null;musPlay('banda')}}
-function bandSet(buf){MUS.gitB=buf;bandApply();songUI()}
-function songUI(){const a=$('sgband'),b=$('sggit');if(!a)return;a.textContent='Canción de la banda'+(MUS.bsong==='banda'?' ✓':'');b.textContent='La Gitanilla'+(MUS.bsong==='gitanilla'?' ✓':'');
-  $('sgnote').textContent=MUS.gitB||MUS.bsong!=='gitanilla'?'':MUS.bTry?'La Gitanilla no viene con esta versión del juego: suena en tu página de GitHub (la-gitanilla.mp3 junto al index.html).':''}
+// canciones de la banda: la de siempre (sintetizada) o una grabación que venga junto al juego (archivo .mp3 en la misma carpeta que index.html)
+const BSONGS=[{k:'banda',n:'Canción de la banda'},
+  {k:'gitanilla',n:'La Gitanilla',f:['la-gitanilla.mp3','La_Gitanilla.mp3','La-Gitanilla.mp3','banda.mp3'],idb:'banda'},
+  {k:'rey',n:'El Rey de la Parranda',f:['el-rey-de-la-parranda.mp3','El_Rey_de_la_Parranda.mp3']},
+  {k:'milagro',n:'El Milagro de Tus Ojos',f:['el-milagro-de-tus-ojos.mp3','El_Milagro_de_Tus_Ojos.mp3']},
+  {k:'primaveras',n:'Un Millón de Primaveras',f:['un-millon-de-primaveras.mp3']}];
+MUS.bsong=(()=>{try{const k=localStorage.getItem('lienzoBandSong');return BSONGS.some(x=>x.k===k)?k:'gitanilla'}catch(e){return 'gitanilla'}})();MUS.bbuf={};MUS.bst={};
+function bandApply(){MUS.recB=MUS.bsong==='banda'?null:(MUS.bbuf[MUS.bsong]||null);if(MUS.cur==='banda'){MUS.cur=null;musPlay('banda')}}
+function songLoad(k){const S=BSONGS.find(x=>x.k===k);if(!S||!S.f||MUS.bst[k]||!AC)return;MUS.bst[k]='loading';
+  const tryN=i=>i>=S.f.length?Promise.resolve(null):fetch(S.f[i],{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(b=>b&&b.byteLength>10000?b:tryN(i+1));
+  tryN(0).then(b=>b||(S.idb?idb().then(db=>new Promise(ok=>{const q=db.transaction('a').objectStore('a').get(S.idb);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})).catch(()=>null):null))
+    .then(b=>b&&recFromBytes(b)).then(buf=>{if(buf){MUS.bbuf[k]=buf;MUS.bst[k]='ok';if(MUS.bsong===k)bandApply()}else MUS.bst[k]='no';songUI()}).catch(()=>{MUS.bst[k]='no';songUI()})}
+function bandLoad(){if(!AC)return;songLoad(MUS.bsong)}
+function songUI(){const box=$('sglist');if(!box)return;box.textContent='';
+  for(const S of BSONGS){const b=document.createElement('button');b.className='big';b.type='button';b.textContent=S.n+(MUS.bsong===S.k?' ✓':'')+(MUS.bst[S.k]==='loading'?' …':'');b.onclick=()=>songPick(S.k);box.appendChild(b)}
+  const S=BSONGS.find(x=>x.k===MUS.bsong);$('sgnote').textContent=S&&S.f&&MUS.bst[S.k]==='no'?S.n+' no viene con esta versión del juego: suena en tu página de GitHub ('+S.f[0]+' junto al index.html).':''}
 function songOpen(){initAudio();try{musInit()}catch(e){}bandLoad();songUI();$('songq').hidden=false}
-function songPick(k){MUS.bsong=k;try{localStorage.setItem('lienzoBandSong',k)}catch(e){}bandApply();songUI();
-  if(k==='gitanilla'&&!MUS.gitB)msg('La Gitanilla','Se oye cuando el archivo la-gitanilla.mp3 está junto al juego (tu página de GitHub)');else msg('Canciones','La banda tocará: '+(k==='banda'?'Canción de la banda':'La Gitanilla'))}
-function bandLoad(){if(MUS.bTry||!AC)return;MUS.bTry=true;
-  // busca el archivo con varios nombres posibles (como lo hayas subido)
-  const names=['la-gitanilla.mp3','La_Gitanilla.mp3','La-Gitanilla.mp3','La%20Gitanilla.mp3','la_gitanilla.mp3','banda.mp3'];
-  const tryN=i=>i>=names.length?Promise.resolve(null):fetch(names[i],{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(b=>b&&b.byteLength>10000?b:tryN(i+1));
-  tryN(0).then(b=>b||idb().then(db=>new Promise(ok=>{const q=db.transaction('a').objectStore('a').get('banda');q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})).catch(()=>null))
-    .then(b=>b&&recFromBytes(b)).then(buf=>{if(buf)bandSet(buf);else songUI()}).catch(()=>songUI())}
+function songPick(k){MUS.bsong=k;try{localStorage.setItem('lienzoBandSong',k)}catch(e){}const S=BSONGS.find(x=>x.k===k);songLoad(k);bandApply();songUI();msg('Canciones','La banda tocará: '+S.n)}
 function recSet(buf){MUS.rec=buf;try{optUI()}catch(e){}if(MUS.cur==='marcha'&&!MUS.src){MUS.cur=null;musPlay('marcha')}}
 function recFromBytes(b){return new Promise((ok,no)=>AC.decodeAudioData(b.slice(0),ok,no))}
 function recLoad(){if(MUS.recTry)return;MUS.recTry=true;
@@ -2580,8 +2585,12 @@ let NV_MALE=false,NV_NAT=false;
 function vozUI(){const el=document.getElementById('vozinfo');if(!el)return;NV=pickVoice();
   if(!window.speechSynthesis){el.textContent='Este navegador no tiene voces para el locutor.';return}
   if(NV&&NV_MALE){el.textContent='Locutor: '+NV.name.replace(/Microsoft |Google |\(.*?\)| - .*$|Online/g,'').trim()+' ('+NV.lang+')';el.classList.remove('warn')}
-  else{el.textContent='Tu dispositivo no tiene voz de hombre en español, así que el locutor no habla. Mira la Guía para instalar una.';el.classList.add('warn')}}
-if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{NV=pickVoice();vozUI()};setTimeout(vozUI,300);setTimeout(vozUI,2000);
+  else if(NV){el.textContent='Locutor: '+NV.name.replace(/Microsoft |Google |\(.*?\)| - .*$|Online/g,'').trim()+' ('+NV.lang+')';el.classList.remove('warn')}
+  else{el.textContent='Locutor: voz del sistema';el.classList.remove('warn')}}
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{NV=pickVoice();vozUI()};
+{const unl=()=>{try{if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='es-MX';speechSynthesis.speak(u);speechSynthesis.resume()}}catch(e){}removeEventListener('pointerdown',unl,true);removeEventListener('keydown',unl,true);removeEventListener('touchend',unl,true)};
+  addEventListener('pointerdown',unl,true);addEventListener('keydown',unl,true);addEventListener('touchend',unl,true);
+  setInterval(()=>{try{if(window.speechSynthesis&&speechSynthesis.paused)speechSynthesis.resume()}catch(e){}},2000)}setTimeout(vozUI,300);setTimeout(vozUI,2000);
 const COLOR=['¡Charros 27!','¡Qué barbaridad, señores!','¡Eso es charrería, mi gente!','¡Un aplauso para el charro!','¡Así se hace, compadre!','¡Qué temple, señores!','¡Arriba la charrería!','¡Échenle ganas, que esto se pone bueno!'];
 const pick=a=>a[(Math.random()*a.length)|0];
 // cada frase con su entonación: las exclamaciones más rápidas y agudas, las informativas pausadas
@@ -2595,7 +2604,7 @@ function nclipPlay(text,prio){const k=NCLIP[text],buf=k&&NCB[k];if(!buf||!AC)ret
   if(NCsrc&&now-narrT<NCsrc.dur*1000){if(prio<2)return true;try{NCsrc.s.stop()}catch(e){}}try{speechSynthesis.cancel()}catch(e){}
   const src=AC.createBufferSource(),g=AC.createGain();src.buffer=buf;g.gain.value=1.15;src.connect(g);g.connect(master);src.start();NCsrc={s:src,dur:buf.duration};narrT=now;
   if(/[¡!]/.test(text)&&prio>=2&&typeof cheer==='function'&&mode!=='menu'&&Math.random()<.4)try{cheer()}catch(e){}return true}
-function narr(text,prio){if(RANCH.on&&!RANCH.talk)return;if(!MUS.narr||!text)return;try{initAudio();nclipLoad()}catch(e){}if(nclipPlay(text,prio||1))return;if(!window.speechSynthesis)return;if(!NV)NV=pickVoice();if(!NV_MALE)return;prio=prio||1;const now=performance.now();
+function narr(text,prio){if(RANCH.on&&!RANCH.talk)return;if(!MUS.narr||!text)return;try{initAudio();nclipLoad()}catch(e){}if(nclipPlay(text,prio||1))return;if(!window.speechSynthesis)return;if(!NV)NV=pickVoice();/* habla en todos los dispositivos: si no hay voz de hombre usa cualquier voz en español (o la del sistema) */prio=prio||1;const now=performance.now();
   if(speechSynthesis.speaking||speechSynthesis.pending){if(prio<2&&now-narrT<6000)return;speechSynthesis.cancel()}
   narrT=now;NV=NV||pickVoice();const base=NV_MALE?(NV_NAT?1:.92):.62,var_=NV_NAT?.35:1;
   text=text.replace(/(\d+) puntos/g,'$1 puntos').replace(/\s*·\s*/g,', ').replace(/^¡Charros 27!/,'¡Charros veintisiete!');
@@ -3053,7 +3062,7 @@ $('bskip').onclick=tmSkip;$('bplay').onclick=()=>{$('charrear').hidden=false;doc
 $('bguide').onclick=()=>{$('guide').hidden=false;$('guide').scrollTop=0};$('gx').onclick=()=>{$('guide').hidden=true};
 $('bdesf').onclick=()=>{narrStop();endDesfile()};
 $('blang').textContent=window.LANG==='en'?'Language: English':'Idioma: Español';$('blang').onclick=()=>{try{localStorage.setItem('lienzoCharroLang',window.LANG==='en'?'es':'en')}catch(e){}location.reload()};var optUI=()=>{$('bfx').textContent='Efectos: '+(FX.on?'sí':'no');$('bmus').textContent='Música: '+(MUS.on?'sí':'no');$('bnarr').textContent='Locutor: '+(MUS.narr?'sí':'no');};optUI();
-$('bmus').onclick=()=>{MUS.on=!MUS.on;saveOpts();optUI();if(!MUS.on)musStop()};$('bband').onclick=songOpen;$('sgx').onclick=()=>{$('songq').hidden=true};$('sgband').onclick=()=>songPick('banda');$('sggit').onclick=()=>songPick('gitanilla');$('bnarr').onclick=()=>{MUS.narr=!MUS.narr;saveOpts();optUI();if(!MUS.narr)narrStop();else{initAudio();narr('Locutor activado. ¡Charros veintisiete!',3)}};
+$('bmus').onclick=()=>{MUS.on=!MUS.on;saveOpts();optUI();if(!MUS.on)musStop()};$('bband').onclick=songOpen;$('sgx').onclick=()=>{$('songq').hidden=true};$('bnarr').onclick=()=>{MUS.narr=!MUS.narr;saveOpts();optUI();if(!MUS.narr)narrStop();else{initAudio();narr('Locutor activado. ¡Charros veintisiete!',3)}};
 applyMyLook();$('btalk').onclick=dzAsk;$('bltoro').onclick=()=>{$('bltoro').hidden=true;start('coleo');G.libreToro=true;renderPanel();msg('¡Ahí te va un toro!','Pulsa Shift para abrir la puerta')};$('dzyes').onclick=()=>dzAnswer(true);$('dzno').onclick=()=>dzAnswer(false);$('dzback').onclick=dzExit;$('bfx').onclick=()=>{FX.on=!FX.on;try{localStorage.setItem('lienzoCharroFX2',FX.on?'1':'0')}catch(e){}optUI()};$('bshop').onclick=openShop;$('btraje').onclick=()=>openRopa('t');$('bsomb').onclick=()=>openRopa('s');$('rox').onclick=()=>{$('ropa').hidden=true};$('bstable').onclick=()=>{if(!SAVE.rname){rnOpen(true);return}ranchGo(HOUSE.x+1.6,HOUSE.z,-Math.PI/2,true)};$('torrn').onclick=()=>{$('torq').hidden=true;rnOpen(false)};$('rnx').onclick=()=>{$('rnbox').hidden=true;if(!SAVE.rname&&RNGO){SAVE.rname='Charros 27';saveGame();ranchGo(HOUSE.x+1.6,HOUSE.z,-Math.PI/2,true)}};$('rnok').onclick=rnSave;$('rnin').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')rnSave()};$('bcab').onclick=cabCall;$('cabx').onclick=()=>{$('cabq').hidden=true;RANCH.cab.root.visible=false};$('cablist').onclick=e=>{const b=e.target.closest('[data-cab]');if(b)cabPick(b.dataset.cab)};$('bstab2').onclick=()=>{if(!RANCH.foot){const r=right(P.h);let x=P.x+r.x*1.3,z=P.z+r.z*1.3;if(sdRancho(x,z)>-.5){x=P.x-r.x*1.3;z=P.z-r.z*1.3}ranchGo(x,z,P.h,true);msg('Te bajaste del caballo','Tu caballo regresa a amarrarse afuera de las caballerizas');return}if(SAVE.outfit==='pijama'||SAVE.outfit==='bano'){msg('No puedes montar así','Ponte ropa de charro o casual en el vestidor');return}if(RANCH.nh){rideNow(RANCH.nh.hid);return}keys={};$('ridelist').innerHTML=SAVE.horses.map(h=>`<button class="big neu tor" data-ride="${h.id}" type="button"><b>${h.name}${h.id===SAVE.ride?' ✓':''}</b><small>${hData(h).pel}</small></button>`).join('');$('rideq').hidden=false};$('ridelist').onclick=e=>{const b=e.target.closest('[data-ride]');if(b)rideNow(b.dataset.ride)};$('ridex').onclick=()=>{$('rideq').hidden=true};$('torancho').onclick=()=>{if(CAREER.active&&!RANCH.on)ranchGo(HOUSE.x+1.6,HOUSE.z,-Math.PI/2,true);else ranchGo(0,27,Math.PI,false)};$('btor').onclick=torOpen;$('cnext').onclick=()=>careerTour(Object.keys(cprog()).find(k=>cprog()[k]&&CAREER.last===k)||CAREER.last);$('cexit').onclick=careerExit;$('bact').onclick=()=>{if(RANCH.act==='vest')vestOpen();else if(RANCH.act==='bed')sleepNow();else if(RANCH.act==='eat')eatNow();else if(RANCH.act==='lienzo'){if(RANCH.foot)msg('Necesitas tu caballo','Móntate en tu caballo para entrar al lienzo por la manga');else cabPick('libre')}else if(RANCH.act==='salir')ranchGo(0,27,Math.PI,false);else if(RANCH.act==='atv')atvOn();else if(RANCH.act==='atvoff')atvOff();else if(RANCH.act==='truck')startMarketTrip('mkt');else if(RANCH.act==='mback')startMarketTrip('rancho');else if(RANCH.act&&RANCH.act.startsWith('mbuy:'))mkBuy()};$('mksomb').onclick=()=>openRopa('s');$('mktraj').onclick=()=>openRopa('t');$('mkcab').onclick=openShop;$('mkback').onclick=endMarket;$('vestx').onclick=()=>{$('vestq').hidden=true};$('vestlist').onclick=e=>{const b=e.target.closest('[data-out]');if(b)vestPick(b.dataset.out)};$('torx').onclick=()=>{$('torq').hidden=true};$('torlist').onclick=e=>{const b=e.target.closest('[data-tour]');if(b)careerTour(b.dataset.tour)};$('shx').onclick=()=>{$('shop').hidden=true;moneyUI()};$('nmx').onclick=()=>{$('nmbox').hidden=true};
 $('stl').onclick=()=>stableNav(1);$('str').onclick=()=>stableNav(-1);$('stexit').onclick=()=>{if(RANCH.on)ranchGo(0,57,0,true);else openMenu()};$('stride').onclick=()=>{if(RANCH.on&&(SAVE.outfit==='pijama'||SAVE.outfit==='bano')){msg('No puedes montar así','Ponte ropa de charro o casual en el vestidor');return}SAVE.ride=SAVE.horses[ST.i].id;saveGame();if(RANCH.on){ranchGo(0,57,0,false);msg('¡A caballo!','Montas a '+SAVE.horses[ST.i].name);return}stableUI();celebrate(.3);msg('¡Ahora montas a '+SAVE.horses[ST.i].name+'!','')};
 $('nmin').addEventListener('keydown',e=>{if(e.key==='Enter')$('nmok').click()});moneyUI();
