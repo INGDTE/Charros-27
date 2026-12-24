@@ -2548,11 +2548,11 @@ function bandApply(){for(const k in MUS.bbuf)if(k!==MUS.bsong){delete MUS.bbuf[k
 function songLoad(k,force){const S=BSONGS.find(x=>x.k===k);if(!S||!S.f||!AC)return;if(MUS.bst[k]==='ok'||MUS.bst[k]==='loading')return;if(MUS.bst[k]==='no'&&!force)return;if(MUS.bst[k]==='check')MUS.bst[k]=undefined;MUS.bst[k]='loading'; // si no estaba, se vuelve a buscar cada vez que la eliges
   const tryN=i=>i>=S.f.length?Promise.resolve(null):fetch(S.f[i],{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(b=>b&&b.byteLength>10000?b:tryN(i+1));
   tryN(0).then(b=>b||idb().then(db=>new Promise(ok=>{const q=db.transaction('a').objectStore('a').get(S.idb||'song-'+S.k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})).catch(()=>null))
-    .then(b=>b&&recFromBytes(b)).then(buf=>{if(buf){MUS.bbuf[k]=buf;MUS.bst[k]='ok';if(MUS.bsong===k)bandApply()}else MUS.bst[k]='no';songUI()}).catch(()=>{MUS.bst[k]='no';songUI()})}
+    .then(b=>b&&recFromBytes(b)).then(buf=>{if(buf){MUS.bbuf[k]=buf;MUS.bst[k]='ok';if(MUS.bsong===k)bandApply()}else{MUS.bst[k]='no';songMissMsg(k)}songUI()}).catch(()=>{MUS.bst[k]='no';songMissMsg(k);songUI()})}
 function bandLoad(){if(!AC)return;songLoad(MUS.bsong)}
 function songUI(){const box=$('sglist');if(!box)return;box.textContent='';
-  for(const S of BSONGS){const b=document.createElement('button');b.className='big';b.type='button';b.textContent=(MUS.bst[S.k]==='no'?'📂 ':'')+S.n+(MUS.bsong===S.k&&MUS.bst[S.k]!=='no'?' ✓':'')+(MUS.bst[S.k]==='loading'?' …':'');b.onclick=()=>songPick(S.k);box.appendChild(b)}
-  const S=BSONGS.find(x=>x.k===MUS.bsong);$('sgnote').textContent=BSONGS.some(x=>MUS.bst[x.k]==='no')?'Las canciones con 📂 no vienen con el juego: tócala y escoge el archivo de esa canción en tu dispositivo (solo una vez, se queda guardada).':''}
+  for(const S of BSONGS){const b=document.createElement('button');b.className='big';b.type='button';b.textContent=S.n+(MUS.bsong===S.k&&MUS.bst[S.k]!=='no'?' ✓':'')+(MUS.bst[S.k]==='loading'?' …':'');b.onclick=()=>songPick(S.k);box.appendChild(b)}
+  const S=BSONGS.find(x=>x.k===MUS.bsong);$('sgnote').textContent=S&&S.f&&MUS.bst[S.k]==='no'?'No encuentro '+S.f[0]+' junto al juego. Súbelo a tu repositorio de GitHub (al lado de index.html) y vuelve a elegirla.':''}
 // sólo revisa si cada canción está (sin cargarla toda, para no gastar memoria); se carga cuando la eliges
 function songCheck(k){const S=BSONGS.find(x=>x.k===k);if(!S||!S.f||MUS.bst[k])return;MUS.bst[k]='check';
   const tryN=i=>i>=S.f.length?Promise.resolve(false):fetch(S.f[i],{method:'HEAD',cache:'no-store'}).then(r=>r.ok||tryN(i+1)).catch(()=>tryN(i+1));
@@ -2562,7 +2562,8 @@ function songOpen(){initAudio();try{musInit()}catch(e){}BSONGS.forEach(x=>songCh
 function songFile(k){const S=BSONGS.find(x=>x.k===k);if(!S)return;const inp=document.createElement('input');inp.type='file';inp.accept='audio/*,.mp3,.m4a';
   inp.onchange=()=>{const f=inp.files&&inp.files[0];if(!f)return;initAudio();f.arrayBuffer().then(b=>{idb().then(db=>{const t=db.transaction('a','readwrite');t.objectStore('a').put(b.slice(0),S.idb||'song-'+S.k)}).catch(()=>{});return recFromBytes(b)})
     .then(buf=>{MUS.bbuf[k]=buf;MUS.bst[k]='ok';MUS.bsong=k;try{localStorage.setItem('lienzoBandSong',k)}catch(e){}bandApply();songUI();msg('Canciones','Listo: la banda tocará '+S.n+' (se queda guardada en este navegador)')}).catch(()=>msg('No se pudo abrir esa canción','Prueba con un archivo .mp3'))};inp.click()}
-function songPick(k){if(MUS.bst[k]==='no'){songFile(k);return}MUS.bsong=k;try{localStorage.setItem('lienzoBandSong',k)}catch(e){}const S=BSONGS.find(x=>x.k===k);songLoad(k,true);bandApply();songUI();msg('Canciones','La banda tocará: '+S.n)}
+function songPick(k){if(MUS.bst[k]==='no')MUS.bst[k]=undefined;MUS.bsong=k;/* nunca abre tus archivos: la vuelve a buscar junto al juego */try{localStorage.setItem('lienzoBandSong',k)}catch(e){}const S=BSONGS.find(x=>x.k===k);songLoad(k,true);bandApply();songUI();msg('Canciones','La banda tocará: '+S.n)}
+function songMissMsg(k){const S=BSONGS.find(x=>x.k===k);if(S&&S.f&&MUS.bsong===k)msg('Falta la canción','Sube '+S.f[0]+' a tu repositorio de GitHub, al lado de index.html')}
 function recSet(buf){MUS.rec=buf;try{optUI()}catch(e){}if(MUS.cur==='marcha'&&!MUS.src){MUS.cur=null;musPlay('marcha')}}
 function recFromBytes(b){return new Promise((ok,no)=>AC.decodeAudioData(b.slice(0),ok,no))}
 function recLoad(){if(MUS.recTry)return;MUS.recTry=true;
