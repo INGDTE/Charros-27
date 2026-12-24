@@ -2444,7 +2444,7 @@ function updPodium(dt){POD.t+=dt;const t=POD.t;POD.people.forEach(p=>{if(!p.root
   if(t>9&&!POD.shown){POD.shown=true;if(CAREER.podTab){CAREER.podTab=false;$('ctab').hidden=false;paused=true}else{$('end').hidden=false;paused=false}}}
 
 // ================= MÚSICA DE BANDA (sintetizada, original) Y LOCUTOR =================
-const MUS={on:true,narr:true,cur:null,next:0,step:0,g:null};
+const MUS={on:true,narr:false,cur:null,next:0,step:0,g:null};
 // música y locutor siempre encendidos (ya no hay opción para apagarlos)
 function saveOpts(){try{localStorage.setItem('lienzoCharroOpts',JSON.stringify({mus:MUS.on,narr:MUS.narr}))}catch(e){}}
 const mtof=m=>440*Math.pow(2,(m-69)/12);
@@ -2616,7 +2616,7 @@ function nclipPlay(text,prio){const k=NCLIP[text],buf=k&&NCB[k];if(!buf||!AC)ret
   if(NCsrc&&now-narrT<NCsrc.dur*1000){if(prio<2)return true;try{NCsrc.s.stop()}catch(e){}}try{speechSynthesis.cancel()}catch(e){}
   const src=AC.createBufferSource(),g=AC.createGain();src.buffer=buf;g.gain.value=1.15;src.connect(g);g.connect(master);src.start();NCsrc={s:src,dur:buf.duration};narrT=now;
   if(/[¡!]/.test(text)&&prio>=2&&typeof cheer==='function'&&mode!=='menu'&&Math.random()<.4)try{cheer()}catch(e){}return true}
-function narr(text,prio){if(RANCH.on&&!RANCH.talk)return;if(!MUS.narr||!text)return;try{initAudio();nclipLoad()}catch(e){}if(nclipPlay(text,prio||1))return;if(!window.speechSynthesis)return;if(!NV||!NV_MALE||!/eddy/i.test(NV.name))NV=pickVoice();if(!NV_MALE&&!narr.noMale){narr.wait=(narr.wait||0)+1;if(narr.wait<=6){setTimeout(()=>narr(text,prio),350);return}narr.noMale=true}/* habla en todos los dispositivos: si no hay voz de hombre usa cualquier voz en español (o la del sistema) */prio=prio||1;const now=performance.now();
+function narr(text,prio){return;/* sin locutor */if(RANCH.on&&!RANCH.talk)return;if(!MUS.narr||!text)return;try{initAudio();nclipLoad()}catch(e){}if(nclipPlay(text,prio||1))return;if(!window.speechSynthesis)return;if(!NV||!NV_MALE||!/eddy/i.test(NV.name))NV=pickVoice();if(!NV_MALE&&!narr.noMale){narr.wait=(narr.wait||0)+1;if(narr.wait<=6){setTimeout(()=>narr(text,prio),350);return}narr.noMale=true}/* habla en todos los dispositivos: si no hay voz de hombre usa cualquier voz en español (o la del sistema) */prio=prio||1;const now=performance.now();
   if(speechSynthesis.speaking||speechSynthesis.pending){if(prio<2&&now-narrT<6000)return;speechSynthesis.cancel()}
   narrT=now;NV=NV||pickVoice();const base=NV_MALE?(NV_NAT?1:.92):.62,var_=NV_NAT?.35:1;
   text=text.replace(/(\d+) puntos/g,'$1 puntos').replace(/\s*·\s*/g,', ').replace(/^¡Charros 27!/,'¡Charros veintisiete!');
