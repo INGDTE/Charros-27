@@ -1250,7 +1250,7 @@ function partida(){const v=G.vmax;award(0,0,v>=12?'¡Buena carrera!':'Carrera le
 function punta(sz,z){if(G.i!==1)return;
   if(sz>-60)return award(1,0,'Rayaste antes de los 60 m','✗','Pasa al cuadro de lados, a tu derecha');
   if(z>-70)return award(1,0,'Paraste antes de los 70 m','✗','Pasa al cuadro de lados, a tu derecha');
-  const L=G.inLen||0,ad=Math.max(0,Math.round(L)-4);award(1,20+ad,'¡Punta de '+L.toFixed(1)+' m!',null,'20 + '+ad+' por los metros · pasa al cuadro de lados, a tu derecha')}
+  const L=G.inLen||0,ad=Math.min(10,Math.max(0,Math.round(L)-4));award(1,20+ad,'¡Punta de '+L.toFixed(1)+' m!',null,'20 + '+ad+' por los metros · pasa al cuadro de lados, a tu derecha')}
 // ---- lados: giros completos sobre la pata trasera; cuentan 6 seguidos y rápidos ----
 const LD={dir:0,acc:0,t:0,n:0,lo:0,ts:[]};
 const inCenter=()=>{const c=Math.cos(P.h),n=Math.sin(P.h),hx=P.x+.64*n,hz=P.z+.64*c;return Math.abs(hx-AX)<AXW/2+.2&&Math.abs(hz+80)<2.2}; // patas traseras dentro del rectángulo de en medio, en su centro
@@ -1846,9 +1846,10 @@ function updMang(dt){updMangPull(dt);const A=G.m;if(G.reface>0&&!G.mc){ // camin
     if(LZ.st==='swing')lzReset();
     const q=mPos(A.dir||1),T=mode==='mpie'?F:P,dx=q[0]-T.x,dz=q[1]-T.z,d=Math.hypot(dx,dz);G.reface-=dt;G.refT=(G.refT||0)+dt;
     if(G.refT>14){/* por si algo lo atora: lo deja en su lugar */if(mode==='mpie'){F.x=q[0];F.z=q[1];F.h=q[2];F.vf=0}else{resetA(P,q[0],q[1]);P.h=q[2]}['w','s','a','d'].forEach(k=>vk(k,false));G.reface=0}
-    else if(d>.45){G.reface=Math.max(G.reface,.05);if(mode==='mpie'){F.h+=wrapA(Math.atan2(-dx,-dz)-F.h)*Math.min(1,dt*6);keys.w=true;keys.s=keys.a=keys.d=false}else steerTo(q[0],q[1],d>4?4.2:2,.45)}
-    else{if(mode==='mpie'){keys.w=false;F.h+=wrapA(q[2]-F.h)*Math.min(1,dt*5);if(Math.abs(wrapA(q[2]-F.h))<.04)G.reface=0}
-      else{const ok=turnTo(q[2],.06);if(ok){['w','s','a','d'].forEach(k=>vk(k,false));G.reface=0}}if(G.reface<=0){keys.w=keys.a=keys.d=keys.s=false}else G.reface=Math.max(G.reface,.05)}}G.ard=(G.ard===undefined?1:G.ard);G.ard+=clamp((A.dir||1)-G.ard,-dt*1.4,dt*1.4);
+    if(mode==='mcab'&&G.reface>0){/* si no avanza (barda), se queda donde llegó */if(d<(G.refBest||1e9)-.05){G.refBest=d;G.refStk=0}else G.refStk=(G.refStk||0)+dt;if(G.refStk>1.2&&d<3){G.refArr=true}}
+    else if(d>(mode==='mcab'?1.1:.45)&&!(mode==='mcab'&&G.refArr)){G.reface=Math.max(G.reface,.05);if(mode==='mpie'){F.h+=wrapA(Math.atan2(-dx,-dz)-F.h)*Math.min(1,dt*6);keys.w=true;keys.s=keys.a=keys.d=false}else{/* a caballo: gira sobre las patas hacia su lugar y avanza al paso, sin dar vueltas */const e=wrapA(Math.atan2(-dx,-dz)-P.h),vm=d>4?4.2:d>1.5?2:1;P.w=0;P.h+=clamp(e,-2.6*dt,2.6*dt);vk('a',false);vk('d',false);vk('w',Math.abs(e)<.5&&P.vf<vm);vk('s',P.vf>vm+.6||(Math.abs(e)>1&&P.vf>.4))}}
+    else{G.reface=Math.max(G.reface,.05);if(mode==='mpie'){keys.w=false;F.h+=wrapA(q[2]-F.h)*Math.min(1,dt*5);if(Math.abs(wrapA(q[2]-F.h))<.04)G.reface=0}
+      else{const e=wrapA(q[2]-P.h);P.w=0;P.h+=clamp(e,-2.2*dt,2.2*dt);vk('a',false);vk('d',false);vk('w',false);vk('s',P.vf>.3);const ok=Math.abs(e)<.05&&P.vf<.5;if(ok){P.h=q[2];['w','s','a','d'].forEach(k=>vk(k,false));G.reface=0}}if(G.reface<=0){keys.w=keys.a=keys.d=keys.s=false;G.refBest=1e9;G.refStk=0;G.refArr=false}else G.reface=Math.max(G.reface,.05)}}G.ard=(G.ard===undefined?1:G.ard);G.ard+=clamp((A.dir||1)-G.ard,-dt*1.4,dt*1.4);
   jcaj[1].door.rotation.y+=((A.st==='exit'||(A.st==='circ'&&G.mlap0<.6)?-Math.PI/2:0)-jcaj[1].door.rotation.y)*Math.min(1,dt*4);
   if(A.st==='box'){A.vf=0;A.w=0;A.vx=A.vz=0;updArre(JA+(A.dir||1)*.35,0,dt,G.ard);G.arth=JA+(A.dir||1)*.35;const h=$('hint');h.textContent='Shift · abrir el cajón';h.classList.add('on');return}
   if(A.st==='exit'){A.v=Math.min(MANG_V,A.v+9*dt);const wp=A.wp[A.wi],dx=wp[0]-A.x,dz=wp[1]-A.z;if(Math.hypot(dx,dz)<1.2)A.wi++;
@@ -2138,7 +2139,7 @@ function tmAdvance(){const e=TM.list[TM.si],ms=tmModes(TM.comps[TM.order[TM.ti]]
   else{TM.sub=0;TM.ti++;if(TM.ti>=TM.order.length){TM.ti=0;TM.round++;if(TM.round>=e.rounds){TM.round=0;TM.si++}}}}
 // resultado simulado de un turno omitido, según la dificultad
 function simScore(m,one,seed){if(seed!==undefined){const mr=Math.random;let a=seed||1;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};try{return simScore(m,one)}finally{Math.random=mr}}const sk=TM.skill,ok=()=>Math.random()<.32+.62*sk,r=(a,b)=>Math.round(rnd(a,b));
-  if(m==='cala')return clamp(r(14,26)+Math.round(sk*24*Math.random()+sk*10),0,50);
+  if(m==='cala')return clamp(r(14,26)+Math.round(sk*24*Math.random()+sk*10),0,43);
   if(m==='piales')return one?(ok()?19:0):[0,0,0].reduce(a=>a+(ok()?19:0),0);
   if(m==='coleo')return one?(ok()?r(10,14):0):[0,0,0].reduce(a=>a+(ok()?r(10,14):0),0);
   if(m==='jtoro'||m==='jyegua')return ok()?r(19,25):0;
